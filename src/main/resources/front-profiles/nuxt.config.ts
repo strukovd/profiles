@@ -1,6 +1,11 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
-  modules: ['@nuxt/eslint', '@nuxt/icon/module', '@nuxt/hints', '@pinia/nuxt'],
+  modules: ['@nuxt/eslint', '@nuxt/icon/module', '@nuxt/hints', '@pinia/nuxt', 'nuxt-echarts'],
   compatibilityDate: '2025-07-15',
-  devtools: { enabled: true }
+  devtools: { enabled: true },
+  echarts: {
+    renderer: 'canvas',
+    charts: ['LineChart'],
+    components: ['TooltipComponent', 'GridComponent', 'LegendComponent'],
+  }
 })
