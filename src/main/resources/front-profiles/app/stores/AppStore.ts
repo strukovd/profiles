@@ -1,11 +1,9 @@
 import { defineStore } from 'pinia';
-import type { FlagsModel } from '~/plugins/flag';
 import { tariffs as tariffsService } from '~/services/tariffs';
 import type { TariffPayload } from '~/types/GapromAppService';
 
 export const useAppStore = defineStore('app', {
 	state: () => ({
-		flags: [] as FlagsModel[],
 		tariffs: null as TariffPayload | null,
 	}),
 	actions: {
