@@ -1,0 +1,5 @@
+/target
+
+# Собираются из front-profiles скриптом npm run build-plugin
+/src/main/resources/dist
+/src/main/resources/templates/profile.vm
