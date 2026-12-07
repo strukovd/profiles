@@ -6,6 +6,7 @@
     "build": "nuxt build",
     "dev": "nuxt dev",
     "generate": "nuxt generate",
+    "build-plugin": "nuxt generate && rm -rf ../dist && cp -r .output/public ../dist && mkdir -p ../templates && { echo '#[['; cat .output/public/index.html; echo; echo ']]#'; } > ../templates/profile.vm && cd ../../../.. && ./atlas-up.sh",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare"
   },

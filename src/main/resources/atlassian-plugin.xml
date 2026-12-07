@@ -9,16 +9,18 @@
 
     <!-- add our i18n resource -->
     <resource type="i18n" name="i18n" location="profiles"/>
-    
-    <!-- add our web resources -->
-    <web-resource key="profiles-resources" name="profiles Web Resources">
-        <dependency>com.atlassian.auiplugin:ajs</dependency>
-        
-        <resource type="download" name="profiles.css" location="/css/profiles.css"/>
-        <resource type="download" name="profiles.js" location="/js/profiles.js"/>
-        <resource type="download" name="images/" location="/images"/>
 
-        <context>profiles</context>
-    </web-resource>
-    
+
+    <!-- Открываем доступ к файлу бандла, отдаётся по /download/resources/${atlassian.plugin.key}/dist/ -->
+    <resource type="download" name="dist/" location="/dist"/>
+
+    <!-- Сервлет страницы абонента. Страница получит URL: /plugins/servlet/profile -->
+    <servlet name="servletProfilePage" key="servletProfilePage" class="kg.gazprom.profiles.servlets.ProfilePage">
+        <url-pattern>/profile</url-pattern>
+    </servlet>
+    <!-- Красивый url: /secure/profile/{account} -->
+    <routing key="profile-urls" path="/secure">
+        <route from="/profile/{account}" to="/plugins/servlet/profile"/>
+    </routing>
+
 </atlassian-plugin>

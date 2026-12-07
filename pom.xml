@@ -7,7 +7,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>kg.gazprom</groupId>
     <artifactId>profiles</artifactId>
-    <version>1.0.0</version>
+    <version>1.0.1</version>
 
     <organization>
         <name>Example Company</name>
@@ -24,6 +24,13 @@
             <artifactId>jira-api</artifactId>
             <version>${jira.version}</version>
             <scope>provided</scope>
+            <exclusions>
+                <!-- jta:jta:1.0.1 нет в публичных репозиториях, а в рантайме его даёт сама Jira -->
+                <exclusion>
+                    <groupId>jta</groupId>
+                    <artifactId>jta</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <!-- Add dependency on jira-core if you want access to JIRA implementation classes as well as the sanctioned API. -->
         <!-- This is not normally recommended, but may be required eg when migrating a plugin originally developed against JIRA 4.x -->
@@ -82,6 +89,15 @@
     </dependencies>
 
     <build>
+        <!-- Исходники фронта (вместе с node_modules) в плагин не кладём, только собранный dist и шаблон -->
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+                <excludes>
+                    <exclude>front-profiles/**</exclude>
+                </excludes>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>com.atlassian.maven.plugins</groupId>
@@ -102,6 +118,8 @@
                     </pluginArtifacts>
                     -->
                     <enableQuickReload>true</enableQuickReload>
+                    <!-- dist уже минифицирован Nuxt'ом, а Closure Compiler AMPS не понимает ES-модули -->
+                    <compressResources>false</compressResources>
 
                     <!-- See here for an explanation of default instructions: -->
                     <!-- https://developer.atlassian.com/docs/advanced-topics/configuration-of-instructions-in-atlassian-plugins -->
@@ -146,10 +164,10 @@
     </build>
 
     <properties>
-        <jira.version>9.12.2</jira.version>
+        <jira.version>8.1.0</jira.version>
         <amps.version>9.1.1</amps.version>
-        <plugin.testrunner.version>2.0.9</plugin.testrunner.version>
-        <atlassian.spring.scanner.version>2.2.4</atlassian.spring.scanner.version>
+        <plugin.testrunner.version>2.0.2</plugin.testrunner.version>
+        <atlassian.spring.scanner.version>2.1.7</atlassian.spring.scanner.version>
         <!-- This property ensures consistency between the key in atlassian-plugin.xml and the OSGi bundle's key. -->
         <atlassian.plugin.key>${project.groupId}.${project.artifactId}</atlassian.plugin.key>
         <!-- TestKit version 6.x for JIRA 6.x -->

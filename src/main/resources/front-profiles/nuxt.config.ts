@@ -23,5 +23,17 @@ export default defineNuxtConfig({
 		renderer: 'canvas',
 		charts: ['LineChart'],
 		components: ['TooltipComponent', 'GridComponent', 'LegendComponent'],
-	}
+	},
+	// Сборка для Jira-плагина (npm run dev живёт на "/" без этих настроек)
+	$production: {
+		app: {
+			baseURL: '/secure', // префикс роутера: /secure/profile/{account} (routing в atlassian-plugin.xml)
+			cdnURL: '/download/resources/kg.gazprom.profiles/dist/', // откуда Jira отдаёт статику плагина
+			head: {
+				meta: [
+					{ name: 'decorator', content: 'atl.general' }, // оборачиваем страницу в layout Jira (шапка, меню)
+				],
+			},
+		},
+	},
 })
