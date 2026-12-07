@@ -23,4 +23,11 @@
         <route from="/profile/{account}" to="/plugins/servlet/profile"/>
     </routing>
 
+    <!-- Секция «Абоненты» в быстром поиске Jira, подключается на всех страницах -->
+    <web-resource key="quicksearch-subscribers" name="Quick search: subscribers">
+        <resource type="download" name="quicksearch-subscribers.js" location="/js/quicksearch-subscribers.js"/>
+        <context>atl.general</context>
+        <context>atl.admin</context>
+    </web-resource>
+
 </atlassian-plugin>
