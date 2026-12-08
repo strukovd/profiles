@@ -17,6 +17,8 @@ export default defineNuxtConfig({
 		public: {
 		API_TOKEN: process.env.NUXT_PUBLIC_API_TOKEN,
 		API_BASE_URL: process.env.NUXT_PUBLIC_API_BASE_URL ?? 'https://api.gazprom.kg/api',
+		FACILITY_HANDLER_URL: process.env.NUXT_PUBLIC_FACILITY_HANDLER_URL ?? 'http://10.14.188.202:6002/api',
+		PORTAL_HANDLER_URL: process.env.NUXT_PUBLIC_PORTAL_HANDLER_URL ?? 'http://10.14.188.202:6008/api',
 		},
 	},
 	echarts: {

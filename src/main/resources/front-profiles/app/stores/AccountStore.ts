@@ -54,7 +54,7 @@ export const useAccountStore = defineStore('account', () => {
 		loading.value = true;
 		error.value = null;
 		try {
-			const response = await useNuxtApp().$fetchApi<AccountData>(`/v2/facility/account`, {
+			const { result: response } = await useNuxtApp().$fetchFacility<{ result: AccountData }>(`/v1/info`, {
 				method: 'GET',
 				query: {
 					account: account.value,

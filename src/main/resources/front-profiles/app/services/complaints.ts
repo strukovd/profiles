@@ -58,18 +58,18 @@ export type TimelinePayload = {
 
 export const complaints = {
 	fetch(query: Partial<ComplaintsQuery> = {}): Promise<ComplaintsResponse> {
-		const { $fetchApi } = useNuxtApp();
+		const { $fetchPortalHandler } = useNuxtApp();
 
-		return $fetchApi<ComplaintsResponse>('/v1/call-gas/complaints', {
+		return $fetchPortalHandler<ComplaintsResponse>('/v1/complaints', {
 			method: 'GET',
 			query
 		});
 	},
 
 	fetchTimeline(query: Partial<Record<string, any>> = {}): Promise<TimelineResponse> {
-		const { $fetchApi } = useNuxtApp();
+		const { $fetchPortalHandler } = useNuxtApp();
 
-		return $fetchApi<TimelineResponse>('/v1/call-gas/complaints/timeline', {
+		return $fetchPortalHandler<TimelineResponse>('/v1/complaints/timeline', {
 			method: 'GET',
 			query
 		});
