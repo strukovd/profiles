@@ -14,6 +14,9 @@
 
 	var SEARCH_URL = '/rest/quicksearch/1.0/productsearch/search';
 	var SECTION_ID = 'quick-search-subscribers';
+	var FACILITY_URL = 'http://10.14.188.202:6002/api'; // в facility-handler напрямую
+	var FIND_LIMIT = 5;
+	var FIND_TIMEOUT = 3000; // мс
 	var AVATAR = 'data:image/svg+xml,' + encodeURIComponent(
 		'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="4" fill="#2563ea"/>'
 		+ '<path fill="#fff" d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8m0 2c-2.7 0-8 1.3-8 4v2h16v-2c0-2.7-5.3-4-8-4"/></svg>'
@@ -23,21 +26,27 @@
 		return window.AJS && AJS.contextPath ? AJS.contextPath() : '';
 	}
 
-	// Поиск абонентов. Пока захардкожено, позже здесь будет запрос в elastic. Возвращает Promise
+	// Поиск абонентов в facility-handler (elastic). Возвращает Promise с массивом { account, name, address }
+	// Заголовков не шлём, чтобы браузер не делал CORS preflight. Таймаут, чтобы не держать поиск Jira
 	function findSubscribers(query) {
-		var text = String(query || '').trim().toLowerCase();
+		var text = String(query || '').trim();
 		if (text.length < 2) return Promise.resolve([]);
 
-		var subscribers = [
-			{ account: '1000001', name: 'Иванов Иван Иванович', address: 'г. Бишкек, ул. Ленина 1, кв. 12' },
-			{ account: '1000002', name: 'Петров Пётр Петрович', address: 'г. Бишкек, пр. Чуй 45' },
-			{ account: '1000003', name: 'Сидорова Анна Сергеевна', address: 'г. Ош, ул. Курманжан Датки 7' },
-			{ account: '5000001', name: 'ОсОО «Тестовая компания»', address: 'г. Бишкек, ул. Токтогула 100' },
-		];
+		var controller = window.AbortController ? new AbortController() : null;
+		var timer = controller && setTimeout(function () { controller.abort(); }, FIND_TIMEOUT);
+		var url = FACILITY_URL + '/v1/find?limit=' + FIND_LIMIT + '&search=' + encodeURIComponent(text);
 
-		return Promise.resolve(subscribers.filter(function (s) {
-			return (s.account + ' ' + s.name + ' ' + s.address).toLowerCase().indexOf(text) !== -1;
-		}).slice(0, 5));
+		return originalFetch(url, { signal: controller ? controller.signal : undefined })
+			.then(function (response) {
+				if (!response.ok) throw new Error('HTTP ' + response.status + ' ' + url);
+				return response.json();
+			})
+			.then(function (body) {
+				return body && Array.isArray(body.data) ? body.data : [];
+			})
+			.finally(function () {
+				clearTimeout(timer);
+			});
 	}
 
 	function toSection(subscribers) {
@@ -46,8 +55,8 @@
 			name: 'Абоненты',
 			items: subscribers.map(function (s) {
 				return {
-					title: s.name,
-					subtitle: s.account + ' · ' + s.address,
+					title: `${s.name} \n${s.address}`,
+					subtitle: [s.account, s.address].filter(Boolean).join(' · '),
 					avatarUrl: AVATAR,
 					url: contextPath() + '/secure/profile/' + encodeURIComponent(s.account),
 					favourite: false,
