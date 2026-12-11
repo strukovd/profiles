@@ -307,7 +307,7 @@ const dualLineChartOption = computed(() => {
 			right: 18,
 			top: 48,
 			bottom: 24,
-			containLabel: true
+			// containLabel в ECharts 6 без LegacyGridContainLabel не работает, подписи осей и так не обрезаются (outerBounds)
 		},
 		xAxis: {
 			type: 'category',
@@ -570,8 +570,7 @@ function checkAccountParam() {
 
 		.chart-small {
 			width: 100%;
-			min-height: 380px;
-			min-width: 500px;
+			height: 380px; // ECharts нужна явная высота: от min-height внутренний контейнер получает 0
 		}
 	}
 }
