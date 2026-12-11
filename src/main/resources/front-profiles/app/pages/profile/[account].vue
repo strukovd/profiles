@@ -18,14 +18,43 @@
 		</section>
 
 		<section class="statistics">
-			<BaseIsland v-for="item of statsTiles" :key="item.title" :class="['statistic-tile', `j-tone-${item.tone}`]">
+			<BaseIsland
+				v-for="item of statsTiles" :key="item.title"
+				:class="['statistic-tile', `j-tone-${item.tone}`, { clckble: item.action }]"
+				@click="item.action?.()"
+			>
 				<div class="st-icon"><BaseIcon :name="item.icon" size="20px"/></div>
 				<div>
 					<div class="st-label">{{ item.title }}</div>
 					<div class="st-value">{{ item.text }}</div>
 				</div>
+				<BaseIcon v-if="item.action" :name="item.expanded ? 'mdi-chevron-up' : 'mdi-chevron-down'" size="20px" class="st-chevron"/>
 			</BaseIsland>
 		</section>
+
+		<!-- Заявки абонента, разворачиваются по клику на плитку «Заявки» -->
+		<BaseIsland v-if="applicationsOpen && applications.length" title="Заявки абонента" prependIcon="mdi-file-document-multiple-outline" class="applications">
+			<BaseTable :columns="[
+				{ label: 'Ключ', key: 'issueKey' },
+				{ label: 'Описание', key: 'summary' },
+				{ label: 'Статус', key: 'status.name' },
+				{ label: 'Проект', key: 'project.name' },
+				{ label: 'Исполнитель', key: 'assignee' },
+				{ label: 'Создана', key: 'created' },
+			]" :rows="applications">
+				<template #cell.issueKey="{ value }">
+					<a :href="issueUrl(String(value))" class="ap-key">{{ value }}</a>
+				</template>
+				<template #cell.summary="{ value }">
+					<div class="ap-summary">{{ value || 'Без описания' }}</div>
+				</template>
+				<template #cell.status.name="{ value }">
+					<span :class="['j-lozenge', isDoneStatus(value) ? 'success' : 'complete']">{{ value || 'Без статуса' }}</span>
+				</template>
+				<template #cell.assignee="{ value }">{{ value || 'Не назначен' }}</template>
+				<template #cell.created="{ value }">{{ toLocaleDate(String(value)) }}</template>
+			</BaseTable>
+		</BaseIsland>
 
 		<section class="profile-row">
 			<BaseIsland title="Контактная информация" prependIcon="mdi-card-account-details" class="col-6">
@@ -186,8 +215,28 @@ const applicationsText = computed(() => {
 const tariff = computed(() => appStore.getTariff(accountData.value?.account));
 const statsTiles = computed(() => [
 	{ title: 'Текущий тариф', icon: 'mdi-currency-usd', tone: 'teal', text: tariff.value !== null ? `${tariff.value} сом/м³`: 'Не указан', },
-	{ title: 'Заявки', icon: 'mdi-file-document-multiple-outline', tone: 'purple', text: applicationsText.value, },
+	{
+		title: 'Заявки', icon: 'mdi-file-document-multiple-outline', tone: 'slate', text: applicationsText.value,
+		action: applications.value.length ? () => { applicationsOpen.value = !applicationsOpen.value; } : null,
+		expanded: applicationsOpen.value,
+	},
 ]);
+
+// Заявки абонента (задачи Jira)
+const applications = computed(() => accountData.value?.applications || []);
+const applicationsOpen = ref(false);
+watch(() => accountData.value?.account, () => { applicationsOpen.value = false; }); // при смене абонента сворачиваем
+
+// Ссылка на задачу в Jira (с учётом context path, если Jira не в корне)
+function issueUrl(issueKey: string) {
+	const contextPath = import.meta.client ? (window.AJS?.contextPath?.() ?? '') : '';
+	return `${contextPath}/browse/${encodeURIComponent(issueKey)}`;
+}
+
+// Завершённые статусы определяем по названию: «Архив», «Закрыто», «Завершено», «Выполнено», «Решено»...
+function isDoneStatus(name: unknown) {
+	return /архив|закры|заверш|выполн|решен|done|closed|resolved/i.test(String(name || ''));
+}
 const billMonthText = computed(() => {
 	const bill = accountData.value?.bill;
 	return bill ? (formatMonth(bill.accrualMonth) || bill.accrualMonth || 'период не указан') : '';
@@ -372,6 +421,33 @@ function checkAccountParam() {
 		}
 		.st-value {
 			font-weight: 600;
+		}
+		.statistic-tile.clckble {
+			cursor: pointer;
+			user-select: none;
+			&:hover {
+				background-color:#f7f7f7;
+			}
+		}
+		.st-chevron {
+			margin-left: auto;
+			color: var(--j-text-subtlest);
+		}
+	}
+
+	.applications {
+		margin-top: 16px;
+
+		.ap-key {
+			color: var(--j-link);
+			font-weight: 500;
+			text-decoration: none;
+			&:hover { text-decoration: underline; }
+		}
+		.ap-summary {
+			min-width: 200px;
+			max-width: 480px;
+			white-space: normal;
 		}
 	}
 

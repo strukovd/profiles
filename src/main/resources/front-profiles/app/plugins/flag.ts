@@ -29,6 +29,7 @@ declare global {
 	interface Window {
 		AJS?: {
 			flag: (options: { type: string; title?: string; body?: string; close?: 'auto' | 'manual' | 'never' }) => unknown;
+			contextPath?: () => string; // префикс Jira, если она развёрнута не в корне
 		};
 	}
 }
