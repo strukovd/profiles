@@ -131,9 +131,13 @@
 						<div class="fi-label">Текущий баланс</div>
 						<div class="fi-value">{{ accountData.balance ?? '0.00' }} сом</div>
 					</div>
-					<div :class="['fi-item', accountData.bill ? 'j-tone-blue' : 'j-tone-red']">
+					<div
+						:class="['fi-item', accountData.bill ? 'j-tone-blue' : 'j-tone-red', { clickable: accountData.bill }]"
+						@click="accountData.bill && (billOpen = !billOpen)"
+					>
 						<div class="fi-label">Квитанция</div>
 						<div class="fi-value">{{ accountData.bill ? `за ${billMonthText}` : 'Нет' }}</div>
+						<BaseIcon v-if="accountData.bill" :name="billOpen ? 'mdi-chevron-up' : 'mdi-chevron-down'" size="20px" class="fi-chevron"/>
 					</div>
 				</section>
 				<section v-if="Array.isArray(accountData?.payments)">
@@ -152,6 +156,10 @@
 						</BaseTable>
 					</div>
 				</section>
+			</BaseIsland>
+			<!-- Детали квитанции, разворачиваются по клику на плитку «Квитанция» -->
+			<BaseIsland v-if="billOpen && accountData.bill" :title="`Квитанция за ${billMonthText}`" prependIcon="mdi-receipt-text-outline" class="col-12">
+				<BillDetails :bill="accountData.bill"/>
 			</BaseIsland>
 		</section>
 
@@ -200,6 +208,7 @@ import BaseIcon from '~/components/common/base/BaseIcon.vue';
 import BaseIsland from '~/components/common/base/BaseIsland.vue';
 import BaseTable from '~/components/common/base/BaseTable.vue';
 import InfoBox from '~/components/common/InfoBox.vue';
+import BillDetails from '~/components/BillDetails.vue';
 import { formatMonth, toLocaleDate } from '~/utils/format';
 const route = useRoute();
 const appStore = useAppStore();
@@ -225,7 +234,11 @@ const statsTiles = computed(() => [
 // Заявки абонента (задачи Jira)
 const applications = computed(() => accountData.value?.applications || []);
 const applicationsOpen = ref(false);
-watch(() => accountData.value?.account, () => { applicationsOpen.value = false; }); // при смене абонента сворачиваем
+const billOpen = ref(false);
+watch(() => accountData.value?.account, () => { // при смене абонента сворачиваем
+	applicationsOpen.value = false;
+	billOpen.value = false;
+});
 
 // Ссылка на задачу в Jira (с учётом context path, если Jira не в корне)
 function issueUrl(issueKey: string) {
@@ -502,6 +515,7 @@ function checkAccountParam() {
 		gap: 12px;
 
 		.fi-item {
+			position: relative;
 			flex: 1 1 160px;
 			padding: 12px;
 			border-radius: var(--j-radius);
@@ -517,6 +531,17 @@ function checkAccountParam() {
 			font-weight: 500;
 			line-height: 24px;
 			color: var(--tone, var(--j-text));
+		}
+		.fi-item.clickable {
+			cursor: pointer;
+			user-select: none;
+			&:hover { box-shadow: inset 0 0 0 1px var(--tone); }
+		}
+		.fi-chevron {
+			position: absolute;
+			top: 12px;
+			right: 12px;
+			color: var(--tone);
 		}
 	}
 
