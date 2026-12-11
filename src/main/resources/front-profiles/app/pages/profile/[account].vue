@@ -45,7 +45,7 @@
 		</section>
 
 		<section style="margin-top:1em;">
-			<BaseIsland title="Контактная информация" prependIcon="mdi-card-account-details" class="col-4">
+			<BaseIsland title="Контактная информация" prependIcon="mdi-card-account-details" class="col-6">
 				 <table class="contact-info-table">
 					<tbody>
 						<tr>
@@ -116,7 +116,7 @@
 					</tbody>
 				 </table>
 			</BaseIsland>
-			<BaseIsland title="Финансовые данные" prependIcon="mdi-wallet-bifold" class="col-4">
+			<BaseIsland title="Финансовые данные" prependIcon="mdi-wallet-bifold" class="col-6">
 				<section style="display:flex; gap:1em; flex-wrap:wrap;">
 					<div :class="[`tile`, { red: accountData.balance < 0 }]">
 						<div style="font-size:.9em;">Текущий баланс</div>
@@ -144,28 +144,6 @@
 							<div style="flex:33% 1 1; text-align:center; font-size:.9em; color:#525252;">{{ payment.supplier.name ?? 'Не указано' }}</div>
 						</div>
 					</section>
-				</section>
-			</BaseIsland>
-			<BaseIsland title="Таймлайн взаимодействий" prependIcon="mdi-history" class="col-4">
-				<section class="timeline">
-					<div v-if="timelineLoading" class="tm-state">Загрузка истории...</div>
-					<div v-else-if="timelineError" class="tm-state tm-error">Не удалось загрузить историю</div>
-					<div v-else-if="!timeline.length" class="tm-state">Нет данных</div>
-					<template v-else>
-						<div v-for="item of timeline" :key="item.id" class="tm-item">
-							<aside>
-								<div class="tm-line"></div>
-								<div :class="[`tm-point`, getPointClass(item.type)]">
-									<BaseIcon :name="timelineIcon(item.type)" size="11px"/>
-								</div>
-							</aside>
-							<div class="tm-content">
-								<div class="tm-date">{{ formatDateTime(item.date) || item.date }}</div>
-								<div class="tm-title">{{ item.title || item.type }}</div>
-								<div class="tm-description">{{ item.comment || 'Без комментария' }}</div>
-							</div>
-						</div>
-					</template>
 				</section>
 			</BaseIsland>
 		</section>
@@ -217,10 +195,8 @@ import BaseIcon from '~/components/common/base/BaseIcon.vue';
 import BaseIsland from '~/components/common/base/BaseIsland.vue';
 import BaseTable from '~/components/common/base/BaseTable.vue';
 import InfoBox from '~/components/common/InfoBox.vue';
-import { complaints, type ComplaintsPayload, type TimelinePayload } from '~/services/complaints';
-import { formatDateTime, formatMonth, toLocaleDate } from '~/utils/format';
+import { formatMonth, toLocaleDate } from '~/utils/format';
 const route = useRoute();
-const { $flags } = useNuxtApp();
 const appStore = useAppStore();
 const accountStore = useAccountStore();
 const accountData = computed(() => accountStore.accountData);
@@ -231,20 +207,11 @@ const applicationsText = computed(() => {
 	if (count > 1 && count < 5) return `${count} заявки`;
 	return `${count} заявок`;
 });
-const accountComplaints = ref<ComplaintsPayload[]>([]);
-const complaintsText = computed(() => {
-	const count = accountComplaints.value.length;
-	if (!count) return 'Нет открытых жалоб';
-	if (count === 1) return '1 жалоба в обработке';
-	if (count > 1 && count < 5) return `${count} жалобы в обработке`;
-	return `${count} жалоб в обработке`;
-});
 const tariff = computed(() => appStore.getTariff(accountData.value?.account));
 const statsTiles = computed(() => [
 	{ bg: '#2563ea', color: '#2863e4', title: 'Отключение в районе', 	icon: 'mdi-lightning-bolt', 				text: 'Плановое 18.01 - ул. Ленина', classes: [`no-api`] },
 	{ bg: '#2563ea', color: '#2863e4', title: 'Текущий тариф', 			icon: 'mdi-currency-usd', 					text: tariff.value !== null ? `${tariff.value} сом/м³`: 'Не указан', },
 	{ bg: '#2563ea', color: '#2863e4', title: 'Заявки', 				icon: 'mdi-file-document-multiple-outline', text: applicationsText.value, },
-	{ bg: '#2563ea', color: '#2863e4', title: 'Открытые жалобы', 		icon: 'mdi-alert-box', 						text: complaintsText.value, },
 ]);
 const billMonthText = computed(() => {
 	const bill = accountData.value?.bill;
@@ -276,11 +243,6 @@ const readingsWithStatus = computed(() => {
 const abnormalReadings = computed(() => {
 	return readingsWithStatus.value.filter(reading => reading.status === 'Аномалия');
 });
-const timeline = ref<TimelinePayload[]>([]);
-const timelineLoading = ref(false);
-const timelineError = ref(false);
-let timelineRequestId = 0;
-
 const consumptionDiagram = computed(() => {
 	return [...(accountData.value?.consumptionDiagram || [])].sort((a, b) => {
 		return new Date(a.date).getTime() - new Date(b.date).getTime();
@@ -365,101 +327,11 @@ watch(() => route.params.account, () => {
 	checkAccountParam();
 });
 
-watch(() => accountData.value?.account, (account) => { // при смене аккаунта, загружаем историю (timeline)
-	fetchTimeline(account);
-	fetchAccountComplaints(account);
-}, { immediate: true });
-
 
 const copy = async (text: string) => {
 	if (navigator.clipboard)
 		navigator.clipboard.writeText(text);
 };
-
-async function fetchAccountComplaints(account?: string | null) {
-	accountComplaints.value = [];
-	if (!account) return;
-
-	try {
-		const response = await complaints.fetch({
-			account,
-			page: 1,
-			size: 100,
-		});
-		accountComplaints.value = response.data || [];
-	}
-	catch (error: any) {
-		const text = error?.data?.message || error?.response?._data?.message || error?.message || 'Не удалось загрузить жалобы абонента.';
-		$flags.error(text, { title: 'Ошибка жалоб' });
-	}
-}
-
-async function fetchTimeline(account?: string | null) {
-	const requestId = ++timelineRequestId;
-	timeline.value = [];
-	timelineError.value = false;
-
-	if (!account) return;
-
-	timelineLoading.value = true;
-
-	try {
-		const requestedAccount = account;
-		const response = await complaints.fetchTimeline({
-			account,
-			size: 7,
-		});
-		if (requestId !== timelineRequestId || accountData.value?.account !== requestedAccount) return;
-		timeline.value = response.data || [];
-	}
-	catch (error: any) {
-		if (requestId !== timelineRequestId) return;
-		timelineError.value = true;
-		const text = error?.data?.message || error?.response?._data?.message || error?.message || 'Не удалось загрузить историю действий.';
-		$flags.error(text, { title: 'Ошибка таймлайна' });
-	}
-	finally {
-		if (requestId === timelineRequestId) timelineLoading.value = false;
-	}
-}
-
-function timelineIcon(type: string) {
-	const value = String(type || '').toLowerCase();
-	switch(value) {
-		case 'показание':
-			return 'mdi-counter';
-		case 'жалоба':
-			return 'mdi-account-alert';
-		case 'платеж':
-			return 'mdi-currency-usd';
-		case 'заявка':
-			return 'mdi-file-document';
-	}
-
-	return 'mdi-history';
-}
-
-function getPointClass(type: string) {
-	const value = String(type || '').toLowerCase();
-
-	switch(value) {
-		case 'показание':
-			return 'blue';
-		case 'жалоба':
-			return 'red';
-		case 'платеж':
-			return 'green';
-		case 'заявка':
-			return 'purple';
-	}
-
-	if (value.includes('Показание')) return 'mdi-cash-check';
-	if (value.includes('Жалоба')) return 'mdi-account-alert';
-	if (value.includes('Платеж')) return 'mdi-counter';
-	if (value.includes('Заявка')) return 'mdi-file-document';
-
-	return 'mdi-history';
-}
 
 function checkAccountParam() {
 	const account = Array.isArray(route.params.account) ? route.params.account[0] : route.params.account;
@@ -540,102 +412,6 @@ function checkAccountParam() {
 			&:last-child {
 				color: #111827;
 				font-weight: 600;
-			}
-		}
-	}
-
-	.timeline {
-		display: flex;
-		flex-direction: column;
-		gap: .5em;
-		overflow: visible;
-
-		.tm-state {
-			padding: 2em 0;
-			color: #737373;
-			font-size: .9em;
-			font-weight: 700;
-			text-align: center;
-
-			&tm-.error {
-				color: #dc2625;
-			}
-		}
-
-		.tm-item {
-			display: flex;
-			gap: 1em;
-
-			&:last-child {
-				.tm-line {
-					display: none;
-				}
-			}
-
-			aside {
-				position: relative;
-				top: 0;
-				bottom: 0;
-				width: .9em;
-				flex: 0 0 .9em;
-
-				.tm-line {
-					position: absolute;
-					top: 0;
-					bottom: -.5em;
-					width: .5em;
-					border-radius: 3px;
-					background-color: #e5e5e5;
-				}
-
-				.tm-point {
-					position: absolute;
-					top: 0;
-					display: flex;
-					align-items: center;
-					justify-content: center;
-					width: 1.2em;
-					height: 1.2em;
-					margin-left: -.35em;
-					border-radius: 50%;
-					background-color: #999;
-					color: #fff;
-					&.red {
-						background-color: #e74c4c;
-					}
-					&.green {
-						background-color: #16a34a;
-					}
-					&.blue {
-						background-color: #4371d3;
-					}
-					&.yellow {
-						background-color: #f59e0b;
-					}
-					&.purple {
-						background-color: #7854c9;
-					}
-				}
-			}
-
-			.tm-content {
-				min-width: 0;
-				padding-bottom: .2em;
-
-				.tm-date {
-					color: #a3a3a3;
-					font-size: .9em;
-				}
-
-				.tm-title {
-					color: #171717;
-					font-weight: 700;
-				}
-
-				.tm-description {
-					color: #737373;
-					font-size: .9em;
-				}
 			}
 		}
 	}

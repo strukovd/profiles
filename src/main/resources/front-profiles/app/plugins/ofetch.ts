@@ -52,13 +52,11 @@ export default defineNuxtPlugin((nuxtApp) => {
 
 	const fetchApi = createApiClient(config.public.API_BASE_URL);
 	const fetchFacility = createApiClient(config.public.FACILITY_HANDLER_URL);
-	const fetchPortalHandler = createApiClient(config.public.PORTAL_HANDLER_URL);
 
 	return {
 		provide: {
 			fetchApi,
 			fetchFacility,
-			fetchPortalHandler,
 		}
 	};
 })
