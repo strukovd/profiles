@@ -6,6 +6,6 @@
 
 <style lang="scss">
 .default-layout {
-	padding: 2em;
+	padding: 20px; // как у контента страниц Jira
 }
 </style>

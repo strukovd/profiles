@@ -21,9 +21,10 @@ const initials = computed(() => {
 
 const backgroundColor = computed(() => {
 	const name = String(props.name).trim();
-	if(typeof props.name !== 'string' || !name) return '#2563ea';
+	if(typeof props.name !== 'string' || !name) return '#0052cc';
 
-	const colors = ['#2563ea', '#17a34a', '#ee4444', '#d87706', '#06b1d8', '#f1569e', '#8a2be2'];
+	// Цвета аватаров Atlassian
+	const colors = ['#0052cc', '#00875a', '#de350b', '#ff991f', '#00a3bf', '#6554c0', '#ff5630'];
 	const charCode = name.charCodeAt(0);
 	return colors[charCode % colors.length];
 });

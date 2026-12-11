@@ -198,7 +198,7 @@ function changePage(page: number) {
 
 	.bt-thead {
 		tr {
-			border-bottom: 1px solid #e5e5e5;
+			border-bottom: 2px solid var(--j-border, #dfe1e6);
 
 			.bt-head {
 				display: inline-flex;
@@ -233,7 +233,7 @@ function changePage(page: number) {
 
 	.bt-tbody {
 		tr {
-			border-bottom: 1px solid #f5f5f5;
+			border-bottom: 1px solid var(--j-border-light, #ebecf0);
 
 			&:last-child {
 				border-bottom: none;
@@ -242,20 +242,21 @@ function changePage(page: number) {
 	}
 
 	&__cell {
-		padding: 10px 12px;
+		padding: 7px 10px;
 		text-align: left;
 		vertical-align: middle;
 		white-space: nowrap;
 
 		&--head {
-			color: #525252;
-			font-weight: 700;
+			color: var(--j-text-subtle, #5e6c84);
+			font-size: 12px;
+			font-weight: 600;
 		}
 
 		&--state {
 			padding: 24px;
 			text-align: center;
-			color: #777;
+			color: var(--j-text-subtlest, #6b778c);
 		}
 	}
 }

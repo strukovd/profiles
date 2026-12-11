@@ -1,7 +1,60 @@
 // Стили ограничены корнем приложения: страница живёт внутри Jira, её разметку не трогаем
 #__nuxt {
+	// Палитра Jira 8 (ADG/AUI), чтобы страница не выделялась на фоне Jira. Используем через var(--j-...)
+	--j-text: #172b4d;           // основной текст
+	--j-text-subtle: #5e6c84;    // вторичный текст, подписи
+	--j-text-subtlest: #6b778c;  // подсказки, иконки
+	--j-link: #0052cc;           // ссылки, акцент
+	--j-border: #dfe1e6;         // рамки, разделители
+	--j-border-light: #ebecf0;   // разделители строк
+	--j-bg-neutral: #f4f5f7;     // фон вторичных блоков
+	--j-green: #006644;  --j-green-bg: #e3fcef;
+	--j-red: #bf2600;    --j-red-bg: #ffebe6;
+	--j-yellow: #ff8b00; --j-yellow-bg: #fffae6;
+	--j-blue: #0747a6;   --j-blue-bg: #deebff;
+	--j-radius: 8px;
+
+	color: var(--j-text);
+	font-size: 14px;
+	line-height: 20px;
+
 	h1, h2, h3, h4, h5, h6 {
 		margin: 0;
+		color: var(--j-text);
+	}
+
+	// Лозенж как статусы в Jira: <span class="j-lozenge success">Подключён</span>
+	.j-lozenge {
+		display: inline-block;
+		padding: 2px 4px 3px;
+		border-radius: var(--j-radius);
+		font-size: 11px;
+		font-weight: 700;
+		line-height: 1;
+		text-transform: uppercase;
+		white-space: nowrap;
+		color: var(--j-text);
+		background: var(--j-border-light);
+
+		&.success { color: var(--j-green); background: var(--j-green-bg); }
+		&.error { color: var(--j-red); background: var(--j-red-bg); }
+		&.current { color: #172b4d; background: #fff0b3; }
+		&.complete { color: var(--j-blue); background: var(--j-blue-bg); }
+	}
+
+	// Цветовые тона из палитры Atlassian: задают --tone (текст/иконка) и --tone-bg (заливка)
+	.j-tone-blue   { --tone: #0052cc; --tone-bg: #deebff; }
+	.j-tone-purple { --tone: #5243aa; --tone-bg: #eae6ff; }
+	.j-tone-teal   { --tone: #00838f; --tone-bg: #e6fcff; }
+	.j-tone-green  { --tone: #006644; --tone-bg: #e3fcef; }
+	.j-tone-red    { --tone: #bf2600; --tone-bg: #ffebe6; }
+	.j-tone-yellow { --tone: #974f0c; --tone-bg: #fffae6; }
+
+	// Пустое состояние / подпись «Нет данных»
+	.j-empty {
+		padding: 16px 0;
+		text-align: center;
+		color: var(--j-text-subtlest);
 	}
 
 	/* Блок к которому еще не реализован API */

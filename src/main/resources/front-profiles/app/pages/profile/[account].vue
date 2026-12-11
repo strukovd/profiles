@@ -1,52 +1,35 @@
 <template>
 	<section id="profile-page">
-		<BaseIsland v-if="accountStore.loading && !accountData" style="margin-top:1em;">
-			Загрузка данных абонента...
-		</BaseIsland>
+		<div v-if="accountStore.loading && !accountData" class="j-empty">Загрузка данных абонента...</div>
 
-		<BaseIsland v-else-if="accountStore.error && !accountData" style="margin-top:1em;">
-			Не удалось загрузить данные абонента.
-		</BaseIsland>
+		<InfoBox v-else-if="accountStore.error && !accountData" type="error" title="Ошибка" message="Не удалось загрузить данные абонента."/>
 
 		<template v-else-if="accountData">
 		<section class="profile-head">
-			<section class="ph-user">
-				<Avatar size="80px" :name="accountData.name || '?'"/>
-				<div>
-					<h2 style="margin:0; color:#171717;">{{ accountData.name || 'Абонент' }}</h2>
-					<div style="color:#737373;">
-						<span>Лицевой счет: </span>
-						<span>{{ accountData.account }}</span>
-						<span style="padding:0 .3em; user-select:none;">·</span>
-						<span style="color:#157f3d; font-weight:700;">{{ 'Подключен' }}</span>
-					</div>
+			<Avatar size="48px" :name="accountData.name || '?'"/>
+			<div>
+				<h1 class="ph-name">{{ accountData.name || 'Абонент' }}</h1>
+				<div class="ph-meta">
+					<span>Лицевой счет {{ accountData.account }}</span>
+					<span class="ph-dot">·</span>
+					<span class="j-lozenge success">Подключён</span>
 				</div>
-			</section>
+			</div>
 		</section>
 
-		<section class="statistics" style="display:flex; gap:1em; flex-wrap:wrap; margin-top:1em;">
-			<template
-				v-for="item of statsTiles" :key="item.title">
-				<BaseIsland
-					:class="['statistic-tile', [item.classes || []]]"
-					:style="{ '--bg': item.bg, '--color': item.color }"
-				>
-					<section>
-						<div style="padding:1em; border-radius:12px; color: var(--color); background-color:color-mix(in srgb, var(--bg) 8%, #fff);">
-							<BaseIcon :name="item.icon" :size="'1.5em'" :color="item.color"/>
-						</div>
-					</section>
-					<section>
-						<div style="color:#737373;">{{ item.title }}</div>
-						<div style="font-size:1.1em; font-weight:700;">{{ item.text }}</div>
-					</section>
-				</BaseIsland>
-			</template>
+		<section class="statistics">
+			<BaseIsland v-for="item of statsTiles" :key="item.title" :class="['statistic-tile', `j-tone-${item.tone}`]">
+				<div class="st-icon"><BaseIcon :name="item.icon" size="20px"/></div>
+				<div>
+					<div class="st-label">{{ item.title }}</div>
+					<div class="st-value">{{ item.text }}</div>
+				</div>
+			</BaseIsland>
 		</section>
 
-		<section style="margin-top:1em;">
+		<section class="profile-row">
 			<BaseIsland title="Контактная информация" prependIcon="mdi-card-account-details" class="col-6">
-				 <table class="contact-info-table">
+				<table class="contact-info-table">
 					<tbody>
 						<tr>
 							<td>ФИО</td>
@@ -55,9 +38,9 @@
 						<tr>
 							<td>Лицевой счет</td>
 							<td>
-								<div style="display:inline-flex; gap:.4em; align-items:center; cursor:pointer;">
+								<div class="ci-copy">
 									{{ accountData.account }}
-									<BaseIcon @click="copy(accountData.account)" name="mdi-content-copy" style="color:#737373"/>
+									<BaseIcon @click="copy(accountData.account)" name="mdi-content-copy" title="Скопировать"/>
 								</div>
 							</td>
 						</tr>
@@ -67,7 +50,7 @@
 						</tr>
 						<tr>
 							<td>Статус</td>
-							<td style="color:#157f3d; font-weight:700;">{{ 'Подключён' }}</td>
+							<td><span class="j-lozenge success">Подключён</span></td>
 						</tr>
 						<tr>
 							<td>Телефон</td>
@@ -91,10 +74,7 @@
 
 						<template v-if="accountData.ul">
 							<tr>
-								<td colspan="2" style="font-weight:700;">
-									<BaseIcon name="mdi-information" style="color:#2563ea; margin-right:.4em;"/>
-									<span>Сведения о дороговоре</span>
-								</td>
+								<td colspan="2" class="ci-section">Сведения о договоре</td>
 							</tr>
 							<tr>
 								<td>Номер</td>
@@ -110,50 +90,48 @@
 							</tr>
 							<tr>
 								<td>Статус</td>
-								<td>Действителен</td>
+								<td><span class="j-lozenge success">Действителен</span></td>
 							</tr>
 						</template>
 					</tbody>
-				 </table>
+				</table>
 			</BaseIsland>
 			<BaseIsland title="Финансовые данные" prependIcon="mdi-wallet-bifold" class="col-6">
-				<section style="display:flex; gap:1em; flex-wrap:wrap;">
-					<div :class="[`tile`, { red: accountData.balance < 0 }]">
-						<div style="font-size:.9em;">Текущий баланс</div>
-						<div style="font-size:1.4em; font-weight:700; line-height:1.6em;">{{ accountData.balance ?? '0.00' }} сом</div>
-						<!-- <div style="font-size:.9em;">{{ accountData.balance > 0 ? `Долг` : `Предоплата` }}</div> -->
+				<section class="finance">
+					<div :class="['fi-item', accountData.balance < 0 ? 'j-tone-red' : 'j-tone-blue']">
+						<div class="fi-label">Текущий баланс</div>
+						<div class="fi-value">{{ accountData.balance ?? '0.00' }} сом</div>
 					</div>
-					<div :class="[`tile`, { red: !accountData.bill }]">
-						<div style="font-size:1.4em; font-weight:700; line-height:1.6em;">Квитанция</div>
-						<div v-if="accountData.bill" style="font-size:.9em;">за {{ billMonthText }}</div>
-						<div v-else style="font-size:.9em;">нету</div>
+					<div :class="['fi-item', accountData.bill ? 'j-tone-blue' : 'j-tone-red']">
+						<div class="fi-label">Квитанция</div>
+						<div class="fi-value">{{ accountData.bill ? `за ${billMonthText}` : 'Нет' }}</div>
 					</div>
 				</section>
 				<section v-if="Array.isArray(accountData?.payments)">
-					<div style="font-weight:700; margin-top:1em;">Последние оплаты</div>
-					<div v-if="!accountData.payments.length" style="font-weight:700; margin:2em 0 0 0; text-align:center; color:#737373; font-size:.9em;">Нет данных</div>
-					<section v-else style="max-height:350px; overflow:auto;">
-						<div v-for="(payment, index) of accountData.payments" :key="index" style="display:flex; gap:.5em; margin-top:.5em; background:#fafafa; padding:1em; border-radius:12px;">
-							<div style="flex:33% 1 1; text-align:center;">
-								<div style="font-weight:700; color:forestgreen;">{{ payment.amount }}</div>
-								<div style="font-size:.9em; color:#737373;">{{ toLocaleDate(payment.created) }}</div>
-							</div>
-							<div style="flex:33% 1 1; padding:0 1em; font-size:.8em; text-align:center; border-width:0 1px 0 1px; border-style:solid; border-color:#e5e5e5;">
-								<div :style="{color: payment.service.id === 2 ? '#659df2' : '#fe9f4d'}">{{ payment.service.name }}</div>
-							</div>
-							<div style="flex:33% 1 1; text-align:center; font-size:.9em; color:#525252;">{{ payment.supplier.name ?? 'Не указано' }}</div>
-						</div>
-					</section>
+					<div class="sub-title">Последние оплаты</div>
+					<div v-if="!accountData.payments.length" class="j-empty">Нет данных</div>
+					<div v-else class="payments">
+						<BaseTable :columns="[
+							{ label: 'Дата', key: 'created' },
+							{ label: 'Сумма', key: 'amount' },
+							{ label: 'Услуга', key: 'service.name' },
+							{ label: 'Получатель', key: 'supplier.name' },
+						]" :rows="accountData.payments">
+							<template #cell.created="{ row, column }"><span style="color:darkred; font-weight:700;">{{ toLocaleDate( String(row[column.key]) ) }}</span></template>
+							<template #cell.amount="{ value }"><b style="color:darkgreen;">{{ value }}</b></template>
+							<template #cell.supplier.name="{ value }">{{ value ?? 'Не указано' }}</template>
+						</BaseTable>
+					</div>
 				</section>
 			</BaseIsland>
 		</section>
 
-		<section style="margin-top:1em;">
+		<section class="profile-row">
 			<BaseIsland v-if="accountData?.readings" title="История показаний" prependIcon="mdi-clipboard-list-outline" class="col-6">
-				<section style="display:flex; flex-direction:column; gap:.5em;">
-					<div style="font-size:.9em; display:flex; gap:.6em;">
-						<div style="color:#737373;">Расчётный период:</div>
-						<div style="color:#171717; font-weight:700;">Январь 2024</div>
+				<section class="readings">
+					<div class="rd-period">
+						<span>Расчётный период:</span>
+						<b>Январь 2024</b>
 					</div>
 
 					<BaseTable :columns="[
@@ -164,10 +142,8 @@
 						{ label: 'Статус', key: 'status' },
 					]" :rows="readingsWithStatus">
 						<template #cell.created="{ row, column }">{{ toLocaleDate( String(row[column.key]) ) }}</template>
-						<template #cell.status="{ row, column }">
-							<div :style="{ color: row?.status === 'Аномалия' ? '#b81c1d' : '#157f3d', fontWeight: '700' }">
-								{{ row.status }}
-							</div>
+						<template #cell.status="{ row }">
+							<span :class="['j-lozenge', row?.status === 'Аномалия' ? 'error' : 'success']">{{ row.status }}</span>
 						</template>
 					</BaseTable>
 					<InfoBox
@@ -180,7 +156,7 @@
 			</BaseIsland>
 			<BaseIsland title="Анализ потребления" prependIcon="mdi-chart-line" class="col-6">
 				<section class="consumption-analytics">
-					<div v-if="!consumptionDiagram.length" class="ca-state">Нет данных</div>
+					<div v-if="!consumptionDiagram.length" class="j-empty">Нет данных</div>
 					<VChart v-else :option="dualLineChartOption" class="chart-small"/>
 				</section>
 			</BaseIsland>
@@ -209,8 +185,8 @@ const applicationsText = computed(() => {
 });
 const tariff = computed(() => appStore.getTariff(accountData.value?.account));
 const statsTiles = computed(() => [
-	{ bg: '#2563ea', color: '#2863e4', title: 'Текущий тариф', 			icon: 'mdi-currency-usd', 					text: tariff.value !== null ? `${tariff.value} сом/м³`: 'Не указан', },
-	{ bg: '#2563ea', color: '#2863e4', title: 'Заявки', 				icon: 'mdi-file-document-multiple-outline', text: applicationsText.value, },
+	{ title: 'Текущий тариф', icon: 'mdi-currency-usd', tone: 'teal', text: tariff.value !== null ? `${tariff.value} сом/м³`: 'Не указан', },
+	{ title: 'Заявки', icon: 'mdi-file-document-multiple-outline', tone: 'purple', text: applicationsText.value, },
 ]);
 const billMonthText = computed(() => {
 	const bill = accountData.value?.bill;
@@ -255,13 +231,13 @@ const dualLineChartOption = computed(() => {
 	return {
 		tooltip: {
 			trigger: 'axis',
-			backgroundColor: '#171717',
+			backgroundColor: '#172b4d',
 			borderWidth: 0,
 			textStyle: { color: '#ffffff' }
 		},
 		legend: {
 			top: 8,
-			textStyle: { color: '#525252' },
+			textStyle: { color: '#5e6c84' },
 			data: ['Расход', 'Температура']
 		},
 		grid: {
@@ -276,18 +252,18 @@ const dualLineChartOption = computed(() => {
 			boundaryGap: false,
 			data: dates,
 			axisTick: { show: false },
-			axisLine: { lineStyle: { color: '#d4d4d4' } },
-			axisLabel: { color: '#737373' }
+			axisLine: { lineStyle: { color: '#dfe1e6' } },
+			axisLabel: { color: '#6b778c' }
 		},
 		yAxis: [
 			{
 				type: 'value',
-				axisLabel: { color: '#737373' },
-				splitLine: { lineStyle: { color: '#eef2ff' } }
+				axisLabel: { color: '#6b778c' },
+				splitLine: { lineStyle: { color: '#ebecf0' } }
 			},
 			{
 				type: 'value',
-				axisLabel: { color: '#737373', formatter: '{value}°' },
+				axisLabel: { color: '#6b778c', formatter: '{value}°' },
 				splitLine: { show: false }
 			}
 		],
@@ -298,9 +274,9 @@ const dualLineChartOption = computed(() => {
 				data: consumption,
 				smooth: true,
 				symbol: 'none',
-				lineStyle: { width: 4, color: '#2563ea' },
+				lineStyle: { width: 2, color: '#0052cc' },
 				areaStyle: {
-					color: 'rgba(37, 99, 234, 0.10)'
+					color: 'rgba(0, 82, 204, 0.08)'
 				}
 			},
 			{
@@ -309,9 +285,9 @@ const dualLineChartOption = computed(() => {
 				yAxisIndex: 1,
 				data: temperature,
 				smooth: true,
-				symbolSize: 7,
-				lineStyle: { width: 3, color: '#f97316', type: 'dashed' },
-				itemStyle: { color: '#f97316' }
+				symbolSize: 5,
+				lineStyle: { width: 2, color: '#ff991f', type: 'dashed' },
+				itemStyle: { color: '#ff991f' }
 			}
 		]
 	};
@@ -346,72 +322,143 @@ function checkAccountParam() {
 </script>
 
 <style lang="scss">
+// Стили в духе Jira 8 (ADG), токены --j-* объявлены в assets/styles/global.scss
 #profile-page {
-	.base-island .bi-title .base-icon {
-		opacity: 1 !important;
-		color: #2563ea;
-	}
-
 	.profile-head {
 		display: flex;
-		flex-wrap: wrap;
 		align-items: center;
-		gap: 1em;
-		margin-top: 1em;
+		gap: 12px;
 
-		.ph-user {
+		.ph-name {
+			font-size: 24px;
+			font-weight: 500;
+			line-height: 28px;
+		}
+		.ph-meta {
 			display: flex;
 			align-items: center;
-			gap: 1em;
+			gap: 6px;
+			margin-top: 4px;
+			color: var(--j-text-subtle);
 		}
-	}
-
-	.tile {
-		flex:auto 1 1;
-		background:#e9effd;
-		color:#2b63dd;
-		padding:1em;
-		border-radius:12px;
-		text-align:center;
-
-		&.red {
-			background:#fef2f2;
-			color:#dc2625;
+		.ph-dot {
+			user-select: none;
 		}
 	}
 
 	.statistics {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 16px;
+		margin-top: 20px;
+
 		.statistic-tile {
 			display: flex;
 			align-items: center;
+			gap: 12px;
 			flex: 1 1 200px;
-			flex-wrap: nowrap;
-			gap: 1em;
+			padding: 12px 16px;
 		}
+		.st-icon {
+			display: flex;
+			padding: 8px;
+			border-radius: var(--j-radius);
+			color: var(--tone, #42526e);
+			background: var(--tone-bg, var(--j-bg-neutral));
+		}
+		.st-label {
+			font-size: 12px;
+			color: var(--j-text-subtle);
+		}
+		.st-value {
+			font-weight: 600;
+		}
+	}
+
+	.profile-row {
+		margin-top: 16px;
+	}
+
+	.sub-title {
+		margin: 16px 0 4px;
+		font-size: 12px;
+		font-weight: 600;
+		color: var(--j-text-subtle);
 	}
 
 	.contact-info-table {
 		border-collapse: collapse;
 		width: 100%;
-		font-size:.9em;
-		tr {
-			&:not(:last-child) {
-				td {
-					border-bottom: 1px solid rgba(148, 163, 184, 0.18);
-				}
-			}
-		}
 
+		tr:not(:last-child) td {
+			border-bottom: 1px solid var(--j-border-light);
+		}
 		td {
-			padding:.8em;
+			padding: 6px 8px;
+			vertical-align: top;
 
 			&:first-child {
-				color: #64748b;
+				width: 35%;
+				color: var(--j-text-subtle);
 			}
-			&:last-child {
-				color: #111827;
-				font-weight: 600;
+		}
+		td.ci-section {
+			padding-top: 16px;
+			font-weight: 600;
+			color: var(--j-text);
+		}
+		.ci-copy {
+			display: inline-flex;
+			align-items: center;
+			gap: 6px;
+
+			.base-icon {
+				cursor: pointer;
+				color: var(--j-text-subtlest);
+				&:hover { color: var(--j-link); }
 			}
+		}
+	}
+
+	.finance {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 12px;
+
+		.fi-item {
+			flex: 1 1 160px;
+			padding: 12px;
+			border-radius: var(--j-radius);
+			background: var(--tone-bg, var(--j-bg-neutral));
+		}
+		.fi-label {
+			font-size: 12px;
+			color: var(--j-text-subtle);
+		}
+		.fi-value {
+			margin-top: 4px;
+			font-size: 20px;
+			font-weight: 500;
+			line-height: 24px;
+			color: var(--tone, var(--j-text));
+		}
+	}
+
+	.payments {
+		max-height: 350px;
+		overflow: auto;
+	}
+
+	.readings {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+
+		.rd-period {
+			display: flex;
+			gap: 6px;
+			color: var(--j-text-subtle);
+			b { color: var(--j-text); }
 		}
 	}
 
@@ -420,18 +467,10 @@ function checkAccountParam() {
 		flex-direction: column;
 		gap: 1rem;
 
-		.ca-state {
-			padding: 2em 0;
-			color: #737373;
-			font-size: .9em;
-			font-weight: 700;
-			text-align: center;
-		}
-
 		.chart-small {
 			width: 100%;
 			min-height: 380px;
-			min-width:500px;
+			min-width: 500px;
 		}
 	}
 }

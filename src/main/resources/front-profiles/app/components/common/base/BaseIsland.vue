@@ -1,7 +1,7 @@
 <template>
 	<div class="base-island">
 		<h4 v-if="title" class="bi-title">
-			<BaseIcon v-if="prependIcon" :name="prependIcon" size="1.2em" style="margin-right:.4em; color:#2563ea;"></BaseIcon>
+			<BaseIcon v-if="prependIcon" :name="prependIcon" size="16px" class="bi-title-icon"></BaseIcon>
 			<span>{{ title }}</span>
 		</h4>
 		<slot name="default"></slot>
@@ -18,27 +18,29 @@ const props = defineProps({
 </script>
 
 <style lang="scss">
+// Блок в стиле модулей на странице задачи Jira: тонкая рамка, скругление 3px, заголовок 14px
 .base-island {
-	background-color:#ffffff;
-	border:1px solid #e5e5e5;
-	padding:1.2em;
-	border-radius:12px;
+	background-color: #ffffff;
+	border: 1px solid var(--j-border, #dfe1e6);
+	border-radius: var(--j-radius, 3px);
+	padding: 16px;
 	overflow: auto;
-	// margin-top:1em;
-
-	// border: 1px solid rgba(37, 99, 234, 0.12);
-	// box-shadow: 0 18px 42px rgba(37, 99, 234, 0.08);
-	// border-radius: 24px;
 
 	.bi-title {
 		display: flex;
-    	align-items: center;
-		color: #172b4d;
-		font-weight: 700;
-		font-size:1em;
-		border-bottom: 1px solid #eff6ff;
-		padding-bottom: 1rem;
-		margin-bottom: 1rem;
+		align-items: center;
+		gap: 6px;
+		color: var(--j-text, #172b4d);
+		font-size: 14px;
+		font-weight: 600;
+		line-height: 20px;
+		padding-bottom: 8px;
+		margin-bottom: 12px;
+		border-bottom: 1px solid var(--j-border-light, #ebecf0);
+
+		.bi-title-icon {
+			color: var(--j-link, #0052cc);
+		}
 	}
 }
 </style>

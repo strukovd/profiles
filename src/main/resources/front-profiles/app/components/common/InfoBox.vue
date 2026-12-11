@@ -1,7 +1,7 @@
 <template>
 	<section :class="[`info-box`, type]">
 		<div class="icon-area">
-			<BaseIcon v-if="iconName" :name="iconName" size="2em" color="#f5a3a3"/>
+			<BaseIcon v-if="iconName" :name="iconName" size="20px"/>
 			<!-- <BaseIcon v-else="type === 'protect'" name="mdi-shield-lock" size="2em" color="#2563ea"/> -->
 		</div>
 		<div class="content-area">
@@ -39,90 +39,49 @@ const iconName = computed(() => {
 </script>
 
 <style lang="scss">
+// Сообщение в стиле AUI message (Jira): светлая заливка по типу, цветная иконка, без рамки
 .info-box {
 	display: flex;
-	align-items: center;
-	gap: 1em;
-	font-size:.8em;
-	background:#e9effd;
-	padding:1em;
-	margin:1em 0 0 0;
-	border:1px solid #acc1ee;
-	border-radius:12px;
+	align-items: flex-start;
+	gap: 12px;
+	margin: 12px 0 0 0;
+	padding: 12px 16px;
+	border-radius: var(--j-radius, 3px);
+	font-size: 14px;
+	color: var(--j-text, #172b4d);
+	background: var(--j-bg-neutral, #f4f5f7);
+
+	.icon-area {
+		flex: none;
+		line-height: 20px;
+	}
 
 	h2 {
-		font-size:1.1em;
-		margin:.4em 0 .2em 0;
+		font-size: 14px;
+		font-weight: 600;
+		line-height: 20px;
+		margin: 0;
 	}
 	p {
-		font-size:.94em;
-		margin:.4em 0 .2em 0;
+		margin: 4px 0 0 0;
 		white-space: pre-wrap;
 	}
 
-	&.error {
-		background: #fef2f2;
-		border-color: #fba5a4;
-		color: #a33a3a;
-		.icon-area {
-			color: #ee4444;
-		}
-		.content-area {
-			h2 {
-				color: #b81c1d;
-			}
-			p {
-				color: #dc2625;
-			}
-		}
-	}
 	&.info, &.protect {
-		background: #e9effd;
-		border-color: #acc1ee;
-		color: #2563ea;
-		.icon-area {
-			color: #2563ea;
-		}
-		.content-area {
-			h2 {
-				color: #0d3895;
-			}
-			p {
-				color: #124bc8;
-			}
-		}
+		background: var(--j-blue-bg, #deebff);
+		.icon-area { color: #0052cc; }
 	}
 	&.warning {
-		background: #fff4e5;
-		border-color: #f5c6a5;
-		color: #d97706;
-		.icon-area {
-			color: #d87706;
-		}
-		.content-area {
-			h2 {
-				color: #a44f05;
-			}
-			p {
-				color: #9a3412;
-			}
-		}
+		background: var(--j-yellow-bg, #fffae6);
+		.icon-area { color: var(--j-yellow, #ff8b00); }
+	}
+	&.error {
+		background: var(--j-red-bg, #ffebe6);
+		.icon-area { color: #de350b; }
 	}
 	&.success {
-		background: #ecfdf5;
-		border-color: #a3d9b0;
-		color: #157f3d;
-		.icon-area {
-			color: #157f3d;
-		}
-		.content-area {
-			h2 {
-				color: #157f3d;
-			}
-			p {
-				color: #157f3d;
-			}
-		}
+		background: var(--j-green-bg, #e3fcef);
+		.icon-area { color: #00875a; }
 	}
 }
 </style>
