@@ -209,7 +209,6 @@ const applicationsText = computed(() => {
 });
 const tariff = computed(() => appStore.getTariff(accountData.value?.account));
 const statsTiles = computed(() => [
-	{ bg: '#2563ea', color: '#2863e4', title: 'Отключение в районе', 	icon: 'mdi-lightning-bolt', 				text: 'Плановое 18.01 - ул. Ленина', classes: [`no-api`] },
 	{ bg: '#2563ea', color: '#2863e4', title: 'Текущий тариф', 			icon: 'mdi-currency-usd', 					text: tariff.value !== null ? `${tariff.value} сом/м³`: 'Не указан', },
 	{ bg: '#2563ea', color: '#2863e4', title: 'Заявки', 				icon: 'mdi-file-document-multiple-outline', text: applicationsText.value, },
 ]);
