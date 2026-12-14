@@ -83,7 +83,7 @@ export const useAccountStore = defineStore('account', () => {
 	}
 
 	async function fetchPayments() {
-		useNuxtApp().$fetchApi<PaymentsResponse>(`/v1/payments/history`, {
+		return useNuxtApp().$fetchApi<PaymentsResponse>(`/v1/payments/history`, {
 			method: 'GET',
 			query: {
 				account: account.value,
@@ -101,6 +101,32 @@ export const useAccountStore = defineStore('account', () => {
 			});
 	}
 
+	/**
+	 * Удаление показания (только наши показания, у РНГ/юр. лиц id нет).
+	 * facility-handler напрямую: removedBy — логин Jira, facility-handler сверяет его с cwd_user
+	 */
+	async function deleteReading(id: number) {
+		if (!accountData.value) return;
+		await useNuxtApp().$fetchFacility(`/v1/readings`, {
+			method: 'DELETE',
+			body: { account: accountData.value.account, id, removedBy: useProfileUser().login },
+		});
+		await fetchAccountData({ force: true }); // заново: показания, диаграмма
+	}
+
+	/**
+	 * Отмена платежа через шлюз (payment-handler → paymentService.cancelPayment).
+	 * Отменяет только платежи текущего месяца и отправляет отмену в РНГ
+	 */
+	async function cancelPayment(txnId: string) {
+		if (!accountData.value) return;
+		await useNuxtApp().$fetchApi(`/v1/payments`, {
+			method: 'DELETE',
+			body: { account: accountData.value.account, txnId },
+		});
+		await fetchPayments();
+	}
+
 	return {
 		account,
 		loading,
@@ -109,5 +135,7 @@ export const useAccountStore = defineStore('account', () => {
 		prettyType,
 		setActiveAccount,
 		fetchAccountData,
+		deleteReading,
+		cancelPayment,
 	};
 });

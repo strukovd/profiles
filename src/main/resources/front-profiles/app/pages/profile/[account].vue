@@ -144,15 +144,18 @@
 					<div class="sub-title">Последние оплаты</div>
 					<div v-if="!accountData.payments.length" class="j-empty">Нет данных</div>
 					<div v-else class="payments">
-						<BaseTable :columns="[
-							{ label: 'Дата', key: 'created' },
-							{ label: 'Сумма', key: 'amount' },
-							{ label: 'Услуга', key: 'service.name' },
-							{ label: 'Получатель', key: 'supplier.name' },
-						]" :rows="accountData.payments">
+						<BaseTable :columns="paymentColumns" :rows="accountData.payments">
 							<template #cell.created="{ row, column }"><span style="color:darkred; font-weight:700;">{{ toLocaleDate( String(row[column.key]) ) }}</span></template>
 							<template #cell.amount="{ value }"><b style="color:darkgreen;">{{ value }}</b></template>
 							<template #cell.supplier.name="{ value }">{{ value ?? 'Не указано' }}</template>
+							<!-- Отменить можно только платёж текущего месяца (ограничение payment-handler) -->
+							<template #cell.actions="{ row }">
+								<InlineDelete v-if="row.txnId && isCurrentMonth(row.created)" title="Отменить платёж" question="Отменить?"
+									:action="() => cancelPayment(row.txnId as string)"/>
+								<span v-else class="no-delete" :title="row.txnId ? 'Отменить можно только платёж текущего месяца' : 'У платежа нет txnId — отменить нельзя'">
+									<BaseIcon name="mdi-lock-outline" size="16px"/>
+								</span>
+							</template>
 						</BaseTable>
 					</div>
 				</section>
@@ -171,16 +174,18 @@
 						<b>Январь 2024</b>
 					</div>
 
-					<BaseTable :columns="[
-						{ label: 'Дата', key: 'created' },
-						{ label: 'Показание, м³', key: 'reading' },
-						{ label: 'Расход', key: 'consumption' },
-						{ label: 'Источник', key: 'supplier.name' },
-						{ label: 'Статус', key: 'status' },
-					]" :rows="readingsWithStatus">
+					<BaseTable :columns="readingColumns" :rows="readingsWithStatus">
 						<template #cell.created="{ row, column }">{{ toLocaleDate( String(row[column.key]) ) }}</template>
 						<template #cell.status="{ row }">
 							<span :class="['j-lozenge', row?.status === 'Аномалия' ? 'error' : 'success']">{{ row.status }}</span>
+						</template>
+						<!-- Удалить можно только наши показания: у показаний РНГ и юр. лиц id нет -->
+						<template #cell.actions="{ row }">
+							<InlineDelete v-if="row.id" title="Удалить показание"
+								:action="() => deleteReading(row.id as number)"/>
+							<span v-else class="no-delete" title="Показание из РНГ или базы юр. лиц — удалить нельзя (удаляются только показания из нашей базы)">
+								<BaseIcon name="mdi-lock-outline" size="16px"/>
+							</span>
 						</template>
 					</BaseTable>
 					<InfoBox
@@ -209,7 +214,8 @@ import BaseIsland from '~/components/common/base/BaseIsland.vue';
 import BaseTable from '~/components/common/base/BaseTable.vue';
 import InfoBox from '~/components/common/InfoBox.vue';
 import BillDetails from '~/components/BillDetails.vue';
-import { formatMonth, toLocaleDate } from '~/utils/format';
+import InlineDelete from '~/components/common/InlineDelete.vue';
+import { formatMonth, isCurrentMonth, toLocaleDate } from '~/utils/format';
 const route = useRoute();
 const appStore = useAppStore();
 const accountStore = useAccountStore();
@@ -250,6 +256,50 @@ function issueUrl(issueKey: string) {
 function isDoneStatus(name: unknown) {
 	return /архив|закры|заверш|выполн|решен|done|closed|resolved/i.test(String(name || ''));
 }
+// Удаление показаний и отмена оплат — только для групп admin2 / readings-manager / payments-manager (флаги от плагина)
+const { $flags } = useNuxtApp();
+const profileUser = useProfileUser();
+const actionsColumn = { label: '', key: 'actions', width: '1%' };
+const readingColumns = computed(() => [
+	{ label: 'Дата', key: 'created' },
+	{ label: 'Показание, м³', key: 'reading' },
+	{ label: 'Расход', key: 'consumption' },
+	{ label: 'Источник', key: 'supplier.name' },
+	{ label: 'Статус', key: 'status' },
+	...(profileUser.canDeleteReadings ? [actionsColumn] : []),
+]);
+const paymentColumns = computed(() => [
+	{ label: 'Дата', key: 'created' },
+	{ label: 'Сумма', key: 'amount' },
+	{ label: 'Услуга', key: 'service.name' },
+	{ label: 'Получатель', key: 'supplier.name' },
+	...(profileUser.canDeletePayments ? [actionsColumn] : []),
+]);
+
+// Текст ошибки: facility-handler отдаёт { result: 'текст' }, шлюз — { message }
+function errorText(error: unknown, fallback: string) {
+	const data = (error as { data?: { result?: unknown; message?: string } } | null)?.data;
+	return (typeof data?.result === 'string' && data.result) || data?.message || fallback;
+}
+async function deleteReading(id: number) {
+	try {
+		await accountStore.deleteReading(id);
+		$flags.success('Показание удалено', { title: 'Удаление показания' });
+	}
+	catch (error) {
+		$flags.error(errorText(error, 'Не удалось удалить показание'), { title: 'Ошибка удаления' });
+	}
+}
+async function cancelPayment(txnId: string) {
+	try {
+		await accountStore.cancelPayment(txnId);
+		$flags.success('Платёж отменён', { title: 'Отмена платежа' });
+	}
+	catch (error) {
+		$flags.error(errorText(error, 'Не удалось отменить платёж'), { title: 'Ошибка отмены' });
+	}
+}
+
 const billMonthText = computed(() => {
 	const bill = accountData.value?.bill;
 	return bill ? (formatMonth(bill.accrualMonth) || bill.accrualMonth || 'период не указан') : '';
@@ -543,6 +593,16 @@ function checkAccountParam() {
 			right: 12px;
 			color: var(--tone);
 		}
+	}
+
+	// Замочек вместо корзины: запись удалить нельзя, причина — в подсказке (title)
+	.no-delete {
+		display: inline-flex;
+		padding: 3px;
+		color: var(--j-border);
+		cursor: help;
+
+		&:hover { color: var(--j-text-subtlest); }
 	}
 
 	.payments {
