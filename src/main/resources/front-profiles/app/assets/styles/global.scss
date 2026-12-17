@@ -40,6 +40,7 @@
 		&.error { color: var(--j-red); background: var(--j-red-bg); }
 		&.current { color: #172b4d; background: #fff0b3; }
 		&.complete { color: var(--j-blue); background: var(--j-blue-bg); }
+		&.moved { color: #974f0c; background: #fff0b3; } // жёлто-оранжевый (в Jira — «Moved»)
 	}
 
 	// Цветовые тона из палитры Atlassian: задают --tone (текст/иконка) и --tone-bg (заливка)

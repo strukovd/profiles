@@ -82,14 +82,15 @@ export const useAccountStore = defineStore('account', () => {
 		}
 	}
 
+	// Все оплаты (газ и услуги вместе, без type). Без limit payment-handler отдаёт только 20, поэтому передаём с запасом
+	const PAYMENTS_LIMIT = 1000;
 	async function fetchPayments() {
 		return useNuxtApp().$fetchApi<PaymentsResponse>(`/v1/payments/history`, {
 			method: 'GET',
 			query: {
 				account: account.value,
 				page: 1,
-				limit: 12,
-				type: `gas` as `gas` | `service`,
+				limit: PAYMENTS_LIMIT,
 			}
 		})
 			.then((resp) => {

@@ -24,10 +24,12 @@
     </routing>
 
     <!-- Секция «Абоненты» в быстром поиске Jira, подключается на всех страницах -->
+	<!-- Подключаем скрипт, который вклинивается в fetch, и перехватывает запрос поиска, добавляя свои значения -->
     <web-resource key="quicksearch-subscribers" name="Quick search: subscribers">
         <resource type="download" name="quicksearch-subscribers.js" location="/js/quicksearch-subscribers.js"/>
-        <context>atl.general</context>
-        <context>atl.admin</context>
+		<!-- Где внедряем: -->
+        <context>atl.general</context> <!-- все обычные страницы Jira (дашборды, задачи, поиск, наша /secure/profile/...) -->
+        <context>atl.admin</context> <!-- страницы администрирования (у них свой декоратор, atl.general туда не попадает) -->
     </web-resource>
 
 </atlassian-plugin>

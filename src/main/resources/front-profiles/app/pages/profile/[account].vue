@@ -147,6 +147,12 @@
 						<BaseTable :columns="paymentColumns" :rows="accountData.payments">
 							<template #cell.created="{ row, column }"><span style="color:darkred; font-weight:700;">{{ toLocaleDate( String(row[column.key]) ) }}</span></template>
 							<template #cell.amount="{ value }"><b style="color:darkgreen;">{{ value }}</b></template>
+							<!-- Газ — синий, услуги — жёлто-оранжевый -->
+							<template #cell.service.name="{ row, value }">
+								<span :class="['j-lozenge', row.type === 'service' ? 'moved' : 'complete']" :title="row.type === 'service' ? 'Оплата за услугу' : 'Оплата за газ'">
+									{{ value ?? (row.type === 'service' ? 'Услуга' : 'Газ') }}
+								</span>
+							</template>
 							<template #cell.supplier.name="{ value }">{{ value ?? 'Не указано' }}</template>
 							<!-- Отменить можно только платёж текущего месяца (ограничение payment-handler) -->
 							<template #cell.actions="{ row }">
