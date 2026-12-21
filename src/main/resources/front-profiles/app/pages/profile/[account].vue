@@ -140,9 +140,19 @@
 						<BaseIcon v-if="accountData.bill" :name="billOpen ? 'mdi-chevron-up' : 'mdi-chevron-down'" size="20px" class="fi-chevron"/>
 					</div>
 				</section>
-				<section v-if="Array.isArray(accountData?.payments)">
+				<section>
 					<div class="sub-title">Последние оплаты</div>
-					<div v-if="!accountData.payments.length" class="j-empty">Нет данных</div>
+					<!-- Первая загрузка: скелетон. При повторной (после отмены платежа) старый список остаётся на месте -->
+					<div v-if="accountStore.paymentsLoading && !accountData.payments" class="payments-skeleton">
+						<BaseSkeleton v-for="i of 4" :key="i" height="28px" borderRadius="3px"/>
+					</div>
+					<div v-else-if="accountStore.paymentsError" class="payments-error">
+						<InfoBox type="error" title="Оплаты не загрузились" :message="accountStore.paymentsError"/>
+						<button type="button" class="j-link-button" @click="accountStore.fetchPayments()">
+							<BaseIcon name="mdi-refresh" size="16px"/> Повторить
+						</button>
+					</div>
+					<div v-else-if="!accountData.payments?.length" class="j-empty">Нет данных</div>
 					<div v-else class="payments">
 						<BaseTable :columns="paymentColumns" :rows="accountData.payments">
 							<template #cell.created="{ row, column }"><span style="color:darkred; font-weight:700;">{{ toLocaleDate( String(row[column.key]) ) }}</span></template>
@@ -221,6 +231,7 @@ import BaseTable from '~/components/common/base/BaseTable.vue';
 import InfoBox from '~/components/common/InfoBox.vue';
 import BillDetails from '~/components/BillDetails.vue';
 import InlineDelete from '~/components/common/InlineDelete.vue';
+import BaseSkeleton from '~/components/common/base/BaseSkeleton.vue';
 import { formatMonth, isCurrentMonth, toLocaleDate } from '~/utils/format';
 const route = useRoute();
 const appStore = useAppStore();
@@ -609,6 +620,33 @@ function checkAccountParam() {
 		cursor: help;
 
 		&:hover { color: var(--j-text-subtlest); }
+	}
+
+	.payments-skeleton {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+	}
+
+	.payments-error {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 6px;
+	}
+
+	.j-link-button {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		padding: 0;
+		border: none;
+		background: none;
+		color: var(--j-link);
+		font: inherit;
+		cursor: pointer;
+
+		&:hover { text-decoration: underline; }
 	}
 
 	.payments {

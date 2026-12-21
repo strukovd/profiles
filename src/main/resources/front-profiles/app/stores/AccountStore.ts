@@ -8,6 +8,9 @@ export const useAccountStore = defineStore('account', () => {
 	const account = ref<string | null>(null);
 	const accountData = ref<AccountData | null>(null);
 	const error = ref<any>(null);
+	// Оплаты грузятся отдельным запросом (шлюз), со своим состоянием
+	const paymentsLoading = ref(false);
+	const paymentsError = ref<string | null>(null);
 
 
 	const prettyType = computed(() => {
@@ -68,6 +71,10 @@ export const useAccountStore = defineStore('account', () => {
 			});
 
 			if (account.value !== response.account) return null;
+			// Повторная загрузка того же абонента (например, после удаления показания): оплаты оставляем, пока грузятся новые
+			if (accountData.value?.account === response.account && accountData.value.payments) {
+				response.payments = accountData.value.payments;
+			}
 			accountData.value = response;
 			fetchPayments();
 			return accountData.value;
@@ -84,22 +91,54 @@ export const useAccountStore = defineStore('account', () => {
 
 	// Все оплаты (газ и услуги вместе, без type). Без limit payment-handler отдаёт только 20, поэтому передаём с запасом
 	const PAYMENTS_LIMIT = 1000;
+	const PAYMENTS_TIMEOUT = 30_000; // на медленном интернете не крутим скелетон вечно
 	async function fetchPayments() {
-		return useNuxtApp().$fetchApi<PaymentsResponse>(`/v1/payments/history`, {
-			method: 'GET',
-			query: {
-				account: account.value,
-				page: 1,
-				limit: PAYMENTS_LIMIT,
-			}
-		})
-			.then((resp) => {
-				accountData.value!.payments = resp.data;
-				return resp;
-			})
-			.catch((error: any) => {
-				console.error('Ошибка при загрузке платежей:', error);
+		const acc = account.value;
+		if (!acc) return;
+		const { $fetchApi, $flags } = useNuxtApp();
+
+		paymentsLoading.value = true;
+		paymentsError.value = null;
+		try {
+			const resp = await $fetchApi<PaymentsResponse>(`/v1/payments/history`, {
+				method: 'GET',
+				timeout: PAYMENTS_TIMEOUT,
+				query: {
+					account: acc,
+					page: 1,
+					limit: PAYMENTS_LIMIT,
+				}
 			});
+			if (account.value !== acc || !accountData.value) return; // пока грузили, открыли другого абонента
+			accountData.value.payments = resp.data ?? [];
+		}
+		catch (fetchError) {
+			if (account.value !== acc) return;
+			console.error('Ошибка при загрузке платежей:', fetchError);
+			paymentsError.value = paymentsErrorText(fetchError);
+			// 401/403 уже показал $fetchApi (plugins/ofetch.ts), остальное — тут
+			const status = (fetchError as { response?: { status?: number } })?.response?.status;
+			if (status !== 401 && status !== 403) {
+				$flags.error(paymentsError.value, { title: 'Оплаты не загрузились' });
+			}
+		}
+		finally {
+			if (account.value === acc) paymentsLoading.value = false;
+		}
+	}
+
+	// Понятный текст ошибки: таймаут / нет связи / ответ сервера
+	function paymentsErrorText(fetchError: unknown) {
+		const e = fetchError as { name?: string; message?: string; cause?: { name?: string }; response?: { status?: number }; data?: Record<string, unknown> };
+		if (!e?.response) {
+			const isTimeout = e?.cause?.name === 'TimeoutError' || /timeout/i.test(String(e?.message));
+			return isTimeout
+				? `Сервер оплат не ответил за ${PAYMENTS_TIMEOUT / 1000} секунд`
+				: 'Нет связи с сервером оплат';
+		}
+		const message = e.data?.message ?? e.data?.result;
+		const text = Array.isArray(message) ? message.join(', ') : (typeof message === 'string' ? message : '');
+		return `Ошибка сервера оплат (${e.response.status})${text ? `: ${text}` : ''}`;
 	}
 
 	/**
@@ -136,6 +175,9 @@ export const useAccountStore = defineStore('account', () => {
 		prettyType,
 		setActiveAccount,
 		fetchAccountData,
+		fetchPayments,
+		paymentsLoading,
+		paymentsError,
 		deleteReading,
 		cancelPayment,
 	};
