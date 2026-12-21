@@ -16,7 +16,7 @@ export default defineNuxtConfig({
 	runtimeConfig: {
 		public: {
 		API_TOKEN: process.env.NUXT_PUBLIC_API_TOKEN,
-		API_BASE_URL: process.env.NUXT_PUBLIC_API_BASE_URL ?? 'https://api.gazprom.kg/api',
+		API_BASE_URL: process.env.NUXT_PUBLIC_API_BASE_URL ?? 'http://192.168.50.83:3333/api', // шлюз внутри сети: у операторов нет доступа во внешку
 		FACILITY_HANDLER_URL: process.env.NUXT_PUBLIC_FACILITY_HANDLER_URL ?? 'http://10.14.188.202:6002/api',
 		},
 	},
