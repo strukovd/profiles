@@ -156,6 +156,7 @@
 					<div v-else class="payments">
 						<BaseTable :columns="paymentColumns" :rows="accountData.payments">
 							<template #cell.created="{ row, column }"><span style="color:darkred; font-weight:700;">{{ toLocaleDate( String(row[column.key]) ) }}</span></template>
+							<template #cell.txnId="{ value }"><span class="txn-id">{{ value || '—' }}</span></template>
 							<template #cell.amount="{ value }"><b style="color:darkgreen;">{{ value }}</b></template>
 							<!-- Газ — синий, услуги — жёлто-оранжевый -->
 							<template #cell.service.name="{ row, value }">
@@ -166,7 +167,7 @@
 							<template #cell.supplier.name="{ value }">{{ value ?? 'Не указано' }}</template>
 							<!-- Отменить можно только платёж текущего месяца (ограничение payment-handler) -->
 							<template #cell.actions="{ row }">
-								<InlineDelete v-if="row.txnId && isCurrentMonth(row.created)" title="Отменить платёж" question="Отменить?"
+								<InlineDelete v-if="row.txnId && isCurrentMonth(row.created)" :title="`Отменить платёж ${row.txnId}`" question="Отменить?"
 									:action="() => cancelPayment(row.txnId as string)"/>
 								<span v-else class="no-delete" :title="row.txnId ? 'Отменить можно только платёж текущего месяца' : 'У платежа нет txnId — отменить нельзя'">
 									<BaseIcon name="mdi-lock-outline" size="16px"/>
@@ -287,6 +288,7 @@ const readingColumns = computed(() => [
 ]);
 const paymentColumns = computed(() => [
 	{ label: 'Дата', key: 'created' },
+	{ label: 'ID транзакции', key: 'txnId' },
 	{ label: 'Сумма', key: 'amount' },
 	{ label: 'Услуга', key: 'service.name' },
 	{ label: 'Получатель', key: 'supplier.name' },
@@ -647,6 +649,15 @@ function checkAccountParam() {
 		cursor: pointer;
 
 		&:hover { text-decoration: underline; }
+	}
+
+	// ID транзакции: моноширинный, чтобы удобно сверять с банком и выделять целиком
+	.txn-id {
+		font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+		font-size: 12px;
+		color: var(--j-text-subtle);
+		user-select: all;
+		white-space: nowrap;
 	}
 
 	.payments {
