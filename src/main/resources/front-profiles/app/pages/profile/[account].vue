@@ -167,9 +167,9 @@
 							<template #cell.supplier.name="{ value }">{{ value ?? 'Не указано' }}</template>
 							<!-- Отменить можно только платёж текущего месяца (ограничение payment-handler) -->
 							<template #cell.actions="{ row }">
-								<InlineDelete v-if="row.txnId && isCurrentMonth(row.created)" :title="`Отменить платёж ${row.txnId}`" question="Отменить?"
-									:action="() => cancelPayment(row.txnId as string)"/>
-								<span v-else class="no-delete" :title="row.txnId ? 'Отменить можно только платёж текущего месяца' : 'У платежа нет txnId — отменить нельзя'">
+								<InlineDelete v-if="row.id && isCurrentMonth(row.created)" :title="`Отменить платёж ${row.txnId ?? row.id}`" question="Отменить?"
+									:action="() => cancelPayment(row.id as string)"/>
+								<span v-else class="no-delete" :title="row.id ? 'Отменить можно только платёж текущего месяца' : 'У платежа нет id — отменить нельзя'">
 									<BaseIcon name="mdi-lock-outline" size="16px"/>
 								</span>
 							</template>
@@ -294,10 +294,9 @@ const paymentColumns = computed(() => [
 	...(profileUser.canDeletePayments ? [actionsColumn] : []),
 ]);
 
-// Текст ошибки: facility-handler отдаёт { result: 'текст' }, шлюз — { message }
+// Текст ошибки из ответа сервиса (форматы разные, см. utils/apiError.ts)
 function errorText(error: unknown, fallback: string) {
-	const data = (error as { data?: { result?: unknown; message?: string } } | null)?.data;
-	return (typeof data?.result === 'string' && data.result) || data?.message || fallback;
+	return apiErrorMessage((error as { data?: unknown } | null)?.data) || fallback;
 }
 async function deleteReading(id: number) {
 	try {
@@ -308,9 +307,9 @@ async function deleteReading(id: number) {
 		$flags.error(errorText(error, 'Не удалось удалить показание'), { title: 'Ошибка удаления' });
 	}
 }
-async function cancelPayment(txnId: string) {
+async function cancelPayment(uuid: string) {
 	try {
-		await accountStore.cancelPayment(txnId);
+		await accountStore.cancelPayment(uuid);
 		$flags.success('Платёж отменён', { title: 'Отмена платежа' });
 	}
 	catch (error) {

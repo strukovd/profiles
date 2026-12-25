@@ -52,11 +52,13 @@ export default defineNuxtPlugin((nuxtApp) => {
 
 	const fetchApi = createApiClient(config.public.API_BASE_URL);
 	const fetchFacility = createApiClient(config.public.FACILITY_HANDLER_URL);
+	const fetchPaymentHandler = createApiClient(config.public.PAYMENT_HANDLER_URL); // payment-handler напрямую, без шлюза
 
 	return {
 		provide: {
 			fetchApi,
 			fetchFacility,
+			fetchPaymentHandler,
 		}
 	};
 })

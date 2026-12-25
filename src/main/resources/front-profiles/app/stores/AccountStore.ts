@@ -89,34 +89,35 @@ export const useAccountStore = defineStore('account', () => {
 		}
 	}
 
-	// Все оплаты (газ и услуги вместе, без type). Без limit payment-handler отдаёт только 20, поэтому передаём с запасом
-	const PAYMENTS_LIMIT = 1000;
+	// Все оплаты (газ и услуги вместе, без type). payment-handler напрямую: GET /v1/history.
+	// Без size отдаёт только 20, поэтому передаём с запасом
+	const PAYMENTS_SIZE = 1000;
 	const PAYMENTS_TIMEOUT = 30_000; // на медленном интернете не крутим скелетон вечно
 	async function fetchPayments() {
 		const acc = account.value;
 		if (!acc) return;
-		const { $fetchApi, $flags } = useNuxtApp();
+		const { $fetchPaymentHandler, $flags } = useNuxtApp();
 
 		paymentsLoading.value = true;
 		paymentsError.value = null;
 		try {
-			const resp = await $fetchApi<PaymentsResponse>(`/v1/payments/history`, {
+			const resp = await $fetchPaymentHandler<PaymentsResponse>(`/v1/history`, {
 				method: 'GET',
 				timeout: PAYMENTS_TIMEOUT,
 				query: {
 					account: acc,
 					page: 1,
-					limit: PAYMENTS_LIMIT,
+					size: PAYMENTS_SIZE,
 				}
 			});
 			if (account.value !== acc || !accountData.value) return; // пока грузили, открыли другого абонента
-			accountData.value.payments = resp.data ?? [];
+			accountData.value.payments = resp.content ?? [];
 		}
 		catch (fetchError) {
 			if (account.value !== acc) return;
 			console.error('Ошибка при загрузке платежей:', fetchError);
 			paymentsError.value = paymentsErrorText(fetchError);
-			// 401/403 уже показал $fetchApi (plugins/ofetch.ts), остальное — тут
+			// 401/403 уже показал клиент (plugins/ofetch.ts), остальное — тут
 			const status = (fetchError as { response?: { status?: number } })?.response?.status;
 			if (status !== 401 && status !== 403) {
 				$flags.error(paymentsError.value, { title: 'Оплаты не загрузились' });
@@ -136,7 +137,7 @@ export const useAccountStore = defineStore('account', () => {
 				? `Сервер оплат не ответил за ${PAYMENTS_TIMEOUT / 1000} секунд`
 				: 'Нет связи с сервером оплат';
 		}
-		const message = e.data?.message ?? e.data?.result;
+		const message = apiErrorMessage(e.data);
 		const text = Array.isArray(message) ? message.join(', ') : (typeof message === 'string' ? message : '');
 		return `Ошибка сервера оплат (${e.response.status})${text ? `: ${text}` : ''}`;
 	}
@@ -155,15 +156,12 @@ export const useAccountStore = defineStore('account', () => {
 	}
 
 	/**
-	 * Отмена платежа через шлюз (payment-handler → paymentService.cancelPayment).
+	 * Отмена платежа: payment-handler напрямую, DELETE /v1/{uuid}.
 	 * Отменяет только платежи текущего месяца и отправляет отмену в РНГ
 	 */
-	async function cancelPayment(txnId: string) {
+	async function cancelPayment(uuid: string) {
 		if (!accountData.value) return;
-		await useNuxtApp().$fetchApi(`/v1/payments`, {
-			method: 'DELETE',
-			body: { account: accountData.value.account, txnId },
-		});
+		await useNuxtApp().$fetchPaymentHandler(`/v1/${encodeURIComponent(uuid)}`, { method: 'DELETE' });
 		await fetchPayments();
 	}
 

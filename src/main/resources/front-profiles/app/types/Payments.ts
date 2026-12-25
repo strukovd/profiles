@@ -1,12 +1,17 @@
+// payment-handler GET /v1/history: { success, content, pagination }
 export type PaymentsResponse = {
-	data: PaymentsPayload[];
-	total: number;
-	page: number;
-	limit: number;
-	totalPages: number;
+	success: boolean;
+	message?: string;
+	content: PaymentsPayload[];
+	pagination?: {
+		total: number;
+		page: number;
+		size: number;
+		totalPages: number;
+	};
 };
 export type PaymentsPayload = {
-	id: number;
+	id: string; // uuid платежа, по нему удаляем (DELETE /v1/{uuid})
 	txnId: string;
 	service: {
 		id: number;
