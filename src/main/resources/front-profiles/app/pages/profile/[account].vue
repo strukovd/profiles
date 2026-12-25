@@ -161,10 +161,10 @@
 							<!-- Газ — синий, услуги — жёлто-оранжевый -->
 							<template #cell.service.name="{ row, value }">
 								<span :class="['j-lozenge', row.type === 'service' ? 'moved' : 'complete']" :title="row.type === 'service' ? 'Оплата за услугу' : 'Оплата за газ'">
-									{{ value ?? (row.type === 'service' ? 'Услуга' : 'Газ') }}
+									{{ value || (row.type === 'service' ? 'Услуга' : 'Газ') }}
 								</span>
 							</template>
-							<template #cell.supplier.name="{ value }">{{ value ?? 'Не указано' }}</template>
+							<template #cell.supplier.name="{ value }">{{ value || 'Не указано' }}</template>
 							<!-- Отменить можно только платёж текущего месяца (ограничение payment-handler) -->
 							<template #cell.actions="{ row }">
 								<InlineDelete v-if="row.id && isCurrentMonth(row.created)" :title="`Отменить платёж ${row.txnId ?? row.id}`" question="Отменить?"
