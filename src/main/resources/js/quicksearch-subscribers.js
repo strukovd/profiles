@@ -42,7 +42,7 @@
 				return response.json();
 			})
 			.then(function (body) {
-				return body && Array.isArray(body.data) ? body.data : [];
+				return body && body.result && Array.isArray(body.result.data) ? body.result.data : [];
 			})
 			.finally(function () {
 				clearTimeout(timer);
