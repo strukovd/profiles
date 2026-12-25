@@ -6,6 +6,7 @@ export type AccountData = {
 	address: string;
 	district: string;
 	balance: number;
+	tariff?: number | null; // сом/м³, facility-handler подбирает по префиксу ЛС
 	type: string;
 	contacts: {
 		created: string;

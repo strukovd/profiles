@@ -235,7 +235,6 @@ import InlineDelete from '~/components/common/InlineDelete.vue';
 import BaseSkeleton from '~/components/common/base/BaseSkeleton.vue';
 import { formatMonth, isCurrentMonth, toLocaleDate } from '~/utils/format';
 const route = useRoute();
-const appStore = useAppStore();
 const accountStore = useAccountStore();
 const accountData = computed(() => accountStore.accountData);
 const applicationsText = computed(() => {
@@ -245,7 +244,7 @@ const applicationsText = computed(() => {
 	if (count > 1 && count < 5) return `${count} заявки`;
 	return `${count} заявок`;
 });
-const tariff = computed(() => appStore.getTariff(accountData.value?.account));
+const tariff = computed(() => accountData.value?.tariff ?? null); // приходит в /info, отдельно не грузим
 const statsTiles = computed(() => [
 	{ title: 'Текущий тариф', icon: 'mdi-currency-usd', tone: 'teal', text: tariff.value !== null ? `${tariff.value} сом/м³`: 'Не указан', },
 	{
@@ -426,7 +425,6 @@ const dualLineChartOption = computed(() => {
 
 onMounted(() => {
 	checkAccountParam();
-	appStore.ensureTariffs();
 });
 
 watch(() => route.params.account, () => {
