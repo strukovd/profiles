@@ -165,6 +165,19 @@ export const useAccountStore = defineStore('account', () => {
 		await fetchPayments();
 	}
 
+	/**
+	 * Изменение данных юр. лица: facility-handler PUT /v1/counterparty.
+	 * account — только для поиска. inn не передан — не меняется
+	 */
+	async function updateCounterparty(data: { name: string; address: string; inn?: string }) {
+		if (!accountData.value) return;
+		await useNuxtApp().$fetchFacility(`/v1/counterparty`, {
+			method: 'PUT',
+			body: { account: accountData.value.account, ...data },
+		});
+		await fetchAccountData({ force: true });
+	}
+
 	return {
 		account,
 		loading,
@@ -178,5 +191,6 @@ export const useAccountStore = defineStore('account', () => {
 		paymentsError,
 		deleteReading,
 		cancelPayment,
+		updateCounterparty,
 	};
 });

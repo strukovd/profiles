@@ -9,6 +9,7 @@ export type ProfileUser = {
 	login: string;
 	canDeleteReadings: boolean; // admin2, readings-manager
 	canDeletePayments: boolean; // admin2, payments-manager
+	canEditCounterparty?: boolean; // admin2: редактирование юр. лица
 };
 
 declare global {
@@ -17,7 +18,7 @@ declare global {
 	}
 }
 
-const EMPTY_USER: ProfileUser = { login: '', canDeleteReadings: false, canDeletePayments: false };
+const EMPTY_USER: ProfileUser = { login: '', canDeleteReadings: false, canDeletePayments: false, canEditCounterparty: false };
 
 export function useProfileUser(): ProfileUser {
 	if (import.meta.server) return EMPTY_USER;

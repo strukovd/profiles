@@ -3,6 +3,8 @@
 		<h4 v-if="title" class="bi-title">
 			<BaseIcon v-if="prependIcon" :name="prependIcon" size="16px" class="bi-title-icon"></BaseIcon>
 			<span>{{ title }}</span>
+			<!-- Кнопки справа в заголовке (например, «Редактировать») -->
+			<div v-if="$slots.actions" class="bi-actions"><slot name="actions"></slot></div>
 		</h4>
 		<slot name="default"></slot>
 	</div>
@@ -25,6 +27,15 @@ const props = defineProps({
 	border-radius: var(--j-radius, 3px);
 	padding: 16px;
 	overflow: auto;
+
+	.bi-actions {
+		margin-left: auto;
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		font-size: 14px;
+		font-weight: 400;
+	}
 
 	.bi-title {
 		display: flex;

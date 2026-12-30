@@ -28,6 +28,8 @@ public class ProfilePage extends HttpServlet {
     private static final String GROUP_ADMIN = "admin2";
     private static final List<String> READINGS_GROUPS = Arrays.asList(GROUP_ADMIN, "readings-manager");
     private static final List<String> PAYMENTS_GROUPS = Arrays.asList(GROUP_ADMIN, "payments-manager");
+    // Редактирование данных юр. лица (наименование, адрес, ИНН)
+    private static final List<String> COUNTERPARTY_GROUPS = Arrays.asList(GROUP_ADMIN);
 
     private final VelocityManager velocityManager;
     private final PageBuilderService pageBuilderService;
@@ -72,18 +74,20 @@ public class ProfilePage extends HttpServlet {
     }
 
     /**
-     * {@code <script>window.PROFILE_USER = {...}</script>}: логин (для removedBy) и права на удаление.
+     * {@code <script>window.PROFILE_USER = {...}</script>}: логин (для removedBy) и права на удаление и редактирование.
      * Кнопки удаления на фронте показываются по этим флагам, сам бэк (facility-handler, шлюз) права не проверяет
      */
     private String userScript(ApplicationUser user) {
         GroupManager groupManager = ComponentAccessor.getGroupManager();
         boolean canDeleteReadings = READINGS_GROUPS.stream().anyMatch(g -> groupManager.isUserInGroup(user, g));
         boolean canDeletePayments = PAYMENTS_GROUPS.stream().anyMatch(g -> groupManager.isUserInGroup(user, g));
+        boolean canEditCounterparty = COUNTERPARTY_GROUPS.stream().anyMatch(g -> groupManager.isUserInGroup(user, g));
 
         return "<script>window.PROFILE_USER={"
             + "\"login\":\"" + jsString(user.getUsername()) + "\","
             + "\"canDeleteReadings\":" + canDeleteReadings + ","
-            + "\"canDeletePayments\":" + canDeletePayments
+            + "\"canDeletePayments\":" + canDeletePayments + ","
+            + "\"canEditCounterparty\":" + canEditCounterparty
             + "};</script>";
     }
 

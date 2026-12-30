@@ -58,11 +58,27 @@
 
 		<section class="profile-row">
 			<BaseIsland title="Контактная информация" prependIcon="mdi-card-account-details" class="col-6">
-				<table class="contact-info-table">
+				<!-- Редактирование юр. лица: только admin2 и только для UL -->
+				<template v-if="canEditCounterparty && !editing" #actions>
+					<button type="button" class="j-link-button" @click="startEdit">
+						<BaseIcon name="mdi-pencil-outline" size="16px"/> Редактировать
+					</button>
+				</template>
+				<table :class="['contact-info-table', { editing }]">
 					<tbody>
 						<tr>
-							<td>ФИО</td>
-							<td>{{ accountData.name || 'Не указано' }}</td>
+							<td>{{ isUL ? 'Наименование' : 'ФИО' }}</td>
+							<td>
+								<BaseTextBox v-if="editing" v-model="form.name" :error="formErrors.name" :disabled="saving" placeholder="Наименование организации"/>
+								<template v-else>{{ accountData.name || 'Не указано' }}</template>
+							</td>
+						</tr>
+						<tr v-if="isUL">
+							<td>ИНН</td>
+							<td>
+								<BaseTextBox v-if="editing" v-model="form.inn" :error="formErrors.inn" :disabled="saving" placeholder="Только цифры"/>
+								<template v-else>{{ accountData.ul?.inn || 'Не указан' }}</template>
+							</td>
 						</tr>
 						<tr>
 							<td>Лицевой счет</td>
@@ -75,7 +91,19 @@
 						</tr>
 						<tr>
 							<td>Адрес</td>
-							<td>{{ accountData.address || 'Не указан' }}</td>
+							<td>
+								<BaseTextBox v-if="editing" v-model="form.address" :error="formErrors.address" :disabled="saving" placeholder="Адрес"/>
+								<template v-else>{{ accountData.address || 'Не указан' }}</template>
+							</td>
+						</tr>
+						<tr v-if="editing">
+							<td></td>
+							<td>
+								<div class="ci-edit-actions">
+									<BaseButton :loading="saving" @click="saveEdit">Сохранить</BaseButton>
+									<BaseButton variant="secondary" :disabled="saving" @click="cancelEdit">Отмена</BaseButton>
+								</div>
+							</td>
 						</tr>
 						<tr>
 							<td>Статус</td>
@@ -229,6 +257,8 @@ import Avatar from '~/components/common/Avatar.vue';
 import BaseIcon from '~/components/common/base/BaseIcon.vue';
 import BaseIsland from '~/components/common/base/BaseIsland.vue';
 import BaseTable from '~/components/common/base/BaseTable.vue';
+import BaseTextBox from '~/components/common/base/BaseTextBox.vue';
+import BaseButton from '~/components/common/base/BaseButton.vue';
 import InfoBox from '~/components/common/InfoBox.vue';
 import BillDetails from '~/components/BillDetails.vue';
 import InlineDelete from '~/components/common/InlineDelete.vue';
@@ -261,7 +291,59 @@ const billOpen = ref(false);
 watch(() => accountData.value?.account, () => { // при смене абонента сворачиваем
 	applicationsOpen.value = false;
 	billOpen.value = false;
+	editing.value = false;
 });
+
+// Редактирование юр. лица (наименование, адрес, ИНН): facility-handler PUT /v1/counterparty
+const isUL = computed(() => accountData.value?.type === 'UL');
+const canEditCounterparty = computed(() => isUL.value && !!useProfileUser().canEditCounterparty);
+const editing = ref(false);
+const saving = ref(false);
+const form = reactive({ name: '', address: '', inn: '' });
+const formErrors = reactive<{ name?: string; address?: string; inn?: string }>({});
+
+function startEdit() {
+	const data = accountData.value;
+	if (!data) return;
+	form.name = data.name || '';
+	form.address = data.address || '';
+	form.inn = data.ul?.inn || '';
+	Object.assign(formErrors, { name: undefined, address: undefined, inn: undefined });
+	editing.value = true;
+}
+function cancelEdit() {
+	editing.value = false;
+}
+function validateForm() {
+	formErrors.name = form.name.trim() ? undefined : 'Укажите наименование';
+	formErrors.address = form.address.trim() ? undefined : 'Укажите адрес';
+	formErrors.inn = /^\d*$/.test(form.inn.trim()) ? undefined : 'Только цифры';
+	return !formErrors.name && !formErrors.address && !formErrors.inn;
+}
+async function saveEdit() {
+	if (!validateForm()) return;
+	const ul = accountData.value?.ul;
+	const inn = form.inn.trim();
+	// ИНН отправляем, если бэк его отдаёт (иначе не знаем текущий и можем затереть) или его ввели вручную
+	const sendInn = (!!ul && 'inn' in ul) || inn !== '';
+
+	saving.value = true;
+	try {
+		await accountStore.updateCounterparty({
+			name: form.name.trim(),
+			address: form.address.trim(),
+			...(sendInn ? { inn } : {}),
+		});
+		editing.value = false;
+		$flags.success('Данные юр. лица сохранены', { title: 'Редактирование' });
+	}
+	catch (error) {
+		$flags.error(errorText(error, 'Не удалось сохранить данные'), { title: 'Ошибка сохранения' });
+	}
+	finally {
+		saving.value = false;
+	}
+}
 
 // Ссылка на задачу в Jira (с учётом context path, если Jira не в корне)
 function issueUrl(issueKey: string) {
@@ -557,6 +639,7 @@ function checkAccountParam() {
 				color: var(--j-text-subtle);
 			}
 		}
+		&.editing td { vertical-align: middle; }
 		td.ci-section {
 			padding-top: 16px;
 			font-weight: 600;
@@ -619,6 +702,12 @@ function checkAccountParam() {
 		cursor: help;
 
 		&:hover { color: var(--j-text-subtlest); }
+	}
+
+	.ci-edit-actions {
+		display: flex;
+		gap: 8px;
+		padding: 4px 0;
 	}
 
 	.payments-skeleton {

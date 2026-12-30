@@ -46,6 +46,7 @@ export type AccountData = {
 		agreementDate?: string;
 		agreementNumber?: string;
 		typeOfActivity: string;
+		inn?: string | null; // ИНН юр. лица
 	};
 	equipment: {
 		model: string;
